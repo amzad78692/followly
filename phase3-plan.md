@@ -1,0 +1,310 @@
+# Followly Phase 3 Plan
+
+**Goal:** add new platforms through their official APIs (X, TikTok, LinkedIn and Facebook use Apify), and build the 13 Phase 3 features from the client's mockups (SmartLink, AI Intelligence, Personalized, Community, Collections and profiles, Pulse, Leaderboard, Radar, Calendar, Compare, Notifications, Discover, Shareable Feeds). Finish what is left of Phase 2 first.
+
+**Stack (unchanged):** Laravel, Livewire with Volt, Flux UI, Tailwind, Filament (admin), MySQL, queues and the scheduler.
+
+**Data sources:**
+- Official APIs: YouTube (already live), Instagram, Threads, Apple Podcasts, Spotify.
+- Apify: **X, TikTok, LinkedIn and Facebook** (Facebook moves to the Graph API only if Meta approves PPCA), plus personal Instagram accounts that the official API cannot read. Instagram moves off Apify once its official driver works.
+
+**Reuse, do not rebuild:** `PlatformDriver` contract and `PlatformManager`, `SyncAccountProfile` / `SyncAccountPosts` jobs, `SmartLink`, `SmartFeed`, `TrendingRanker`, `GlobalSearch`, `KeywordAlert` + `KeywordAlertNotification`, `Collection` (already has `is_public` and `share_token`), `influencer-analytics`, `influencer-timeline`, `CreatorReport`, the gold theme and the Phase A layout, inline SVG charts (no chart library).
+
+Legend: `[x]` done · `[ ]` to do
+
+## Progress
+
+- [ ] Phase 0: Decisions, API accounts and app reviews
+- [ ] Phase 1: Finish Phase 2 (client item 14)
+- [ ] Phase 2: Platform drivers (4 official APIs + LinkedIn and Facebook on Apify)
+- [ ] Phase 3: Database groundwork
+- [ ] Phase 4: SmartLink across all platforms (item 1)
+- [ ] Phase 5: AI layer (topics, summaries) and AI Intelligence page (item 2)
+- [ ] Phase 6: Personalized Experience and Followly Discover (items 3, 12)
+- [ ] Phase 7: Followly Pulse and Creator Leaderboard (items 6, 7)
+- [ ] Phase 8: Community Feeds (item 4)
+- [ ] Phase 9: User profiles, Public Collections and Shareable Smart Feeds (items 5, 13)
+- [ ] Phase 10: Followly Radar and Smart Notifications (items 8, 11)
+- [ ] Phase 11: Creator Activity Calendar and Creator Compare (items 9, 10)
+- [ ] Phase 12: Navigation, admin, mobile check, tests and launch
+
+**Build order:** Phase 0 starts on day one, because Meta app reviews take weeks. Phase 1 runs while we wait. Phase 3 must come before Phases 4 to 11. Phase 5 (topics) must come before Phases 6, 7 and 8. Phases 9, 10 and 11 do not depend on each other and can be built in parallel. Drivers in Phase 2 can be added one by one as each review is approved; every feature works with whatever platforms are live.
+
+---
+
+## Phase 0: Decisions, API accounts and app reviews
+
+### What each official API can really give us
+
+This is the most important part of the plan. Most platforms do **not** let an app read any creator's public posts. The table shows what is possible.
+
+| Platform | Official API | Read any public creator? | What we get | Approval needed |
+|---|---|---|---|---|
+| Facebook | Graph API (Pages) | Only with **Page Public Content Access** (PPCA) | Page name, picture, followers, public posts, reactions and comments counts | Meta App Review for PPCA + Business Verification. Hard to get; Meta often refuses it → **Apify until approved** |
+| Instagram | Graph API **Business Discovery** | Yes, but only **Business and Creator** accounts (most influencers) | Followers, media count, recent posts, likes, comments, captions, links. No views for most posts | Meta App Review (`instagram_basic`, `pages_show_list`, `pages_read_engagement`) + Business Verification. We need our own Instagram Business account linked to a Facebook Page |
+| Threads | Threads API (`threads_profile_discovery`, `threads_keyword_search`) | Yes, public profiles | Profile, followers, recent posts, likes, replies, reposts, views | Meta App Review |
+| LinkedIn | Community Management API | **No.** Only pages you admin | Nothing for other people's profiles or posts → **use Apify** | None (Apify) |
+| Apple Podcasts | iTunes Search + Lookup API, then the show's RSS feed | Yes | Show name, artwork, category, episode list with dates and links | None (no key). About 20 calls a minute. No follower or play counts exist |
+| Spotify | Web API (client credentials) | Yes, podcasts and artists | Shows, episodes, artists (followers, popularity) | Developer app. Dev mode has user and endpoint limits that Spotify has tightened since 2024; check before building |
+| TikTok | Display API (Login Kit) / Research API | **No.** Display API reads only accounts that log in to us. Research API is for academic researchers only | Only for creators who connect their own TikTok | TikTok app review |
+
+### Decisions
+
+- [x] **TikTok:** stays on Apify (the official API cannot read creators who have not connected their account).
+- [x] **LinkedIn:** use Apify (no official way to read other people's posts).
+- [x] **Facebook:** apply for PPCA, but build on Apify first so Facebook works without waiting for Meta. Switch to the Graph API only if PPCA is approved; if refused, stay on Apify.
+- [x] **Instagram:** move to Business Discovery for Business and Creator accounts; personal accounts (and any account Business Discovery cannot read) keep syncing through Apify.
+- [ ] **Apple Podcasts and Spotify:** these are podcasts and music, not posts. Agree that an episode is a post (`type = episode`), and that "followers" is empty for Apple and comes from Spotify only for artists.
+- [x] **AI provider:** OpenAI API. A small, cheap model for per-post topic tags and short summaries (high volume), a stronger model for the Daily Briefing and Compare takeaway. Model names live in `.env` (`OPENAI_SMALL_MODEL`, `OPENAI_LARGE_MODEL`), picked from OpenAI's current list when building. Monthly budget cap `OPENAI_MONTHLY_BUDGET_USD`, like `APIFY_MONTHLY_BUDGET_USD`.
+- [x] **Community Feeds scope:** topic feeds built from creator posts only. User posts, polls, comments and contributor points from the mockup are out of Phase 3.
+- [ ] **Navigation:** the mockups mix a top bar and a sidebar. Keep the Phase A sidebar and add the new pages to it, grouped (Feed, Intelligence, Discover, Community, Tools).
+- [ ] **Leaderboard ranking:** combined followers across platforms by default, with engagement rate as a second tab. Only verified metrics (from APIs, not estimates).
+- [ ] **Languages:** do AI summaries follow the user's site language (English and Arabic)?
+
+### Accounts and keys
+
+- [ ] Meta developer app (Business type) and Meta Business Verification
+- [ ] Facebook Page + Instagram Business account owned by Followly, linked together (Business Discovery reads through it)
+- [ ] Submit Meta App Review: Instagram Business Discovery, Threads profile discovery and keyword search, Facebook PPCA. Each needs a screencast and a privacy policy URL (`/privacy` exists)
+- [ ] Spotify developer app (client ID and secret)
+- [ ] OpenAI API key (organisation account with a usage limit set on OpenAI's side too)
+- [ ] Add all keys to `.env.example` and `config/services.php`
+
+---
+
+## Phase 1: Finish Phase 2 (client item 14)
+
+Client: "Fix Creator Analytics, Watchlist, My Feed, Timeline, Explore Influencers, search, sorting, notifications, cross-platform synchronization, creator links, and account functionality."
+
+- [ ] Get the client's list of broken things, with screenshots or steps, and turn each into a checkbox here
+- [ ] UI redesign Phase G: Search, Discover, Notifications and Settings restyle
+- [ ] UI redesign Phase H: mobile check, tests and push
+- [ ] Go through each page on desktop and mobile: Creator Analytics, Watchlist, My Feed, Timeline, Explore Influencers, Search, Notifications, Settings
+- [ ] Check every sort option on every list works and is kept in the URL
+- [ ] Sync health: find accounts stuck in a failed state, check `SyncStatus` handling and retries, check the `CheckHealth` alerts fire
+- [ ] Creator links: every platform icon opens the right profile (`Platform::profileUrl`)
+- [ ] Account: register, login, Google and Apple login, password set and reset, email verify, delete account
+- [ ] Fix all found bugs, each with a test
+
+---
+
+## Phase 2: Platform drivers (4 official APIs + LinkedIn and Facebook on Apify)
+
+Each driver implements the existing `PlatformDriver` contract (`resolve`, `fetchProfile`, `fetchRecentPosts`) and returns `AccountData` / `PostData`, so syncing, the admin "Add from link" action and the feed work without changes.
+
+### Shared
+
+- [ ] Add `Facebook`, `Threads`, `LinkedIn`, `ApplePodcasts`, `Spotify` to the `Platform` enum: label, colour, unit ("Followers" / "Listeners" / none), `profileUrl`, `hosts`
+- [ ] Add `episode` to `PostType`
+- [ ] Per-platform rate limit, sync minutes and max in `.env` (same pattern as `INSTAGRAM_RATE_LIMIT`)
+- [ ] One `MetaGraphClient` for Facebook, Instagram and Threads (token, versioned base URL, error codes, rate-limit headers → `RateLimitedException`)
+- [ ] Token refresh: long-lived Meta tokens expire after 60 days. Store them in settings, refresh on a schedule, email admins before expiry
+- [ ] Platform icons for the new platforms in the UI
+- [ ] Each driver: a test with recorded API responses (no live calls in tests)
+
+### Drivers
+
+- [ ] **Instagram** (`InstagramGraphDriver`): Business Discovery `fields=business_discovery.username(x){followers_count,media_count,media{caption,like_count,comments_count,timestamp,permalink,media_type,media_url,thumbnail_url}}`. When Business Discovery says the account is not a Business/Creator account, mark it and sync it through Apify instead
+- [ ] **Threads**: profile lookup, recent threads with metrics
+- [ ] **Facebook** (`Apify\FacebookDriver`, extends `ApifyDriver`): pick and test a pages/posts actor, add `APIFY_FACEBOOK_ACTOR` to `.env.example` and `config/services.php`, rate limit and sync settings, counts against the Apify monthly budget
+- [ ] **Facebook Graph** (only if PPCA is approved): page lookup, page fields, `/posts` with reactions and comments summaries; then switch Facebook from Apify to it
+- [ ] **Apple Podcasts**: resolve from `podcasts.apple.com/.../id123` or a name via Search/Lookup API, then read the RSS `feedUrl` for episodes (title, date, duration, link, artwork)
+- [ ] **Spotify**: resolve `open.spotify.com/show/...` and `/artist/...`; shows → episodes; artists → followers and popularity
+- [x] **TikTok**: stays on `Apify\TikTokDriver`, no change
+- [ ] **LinkedIn** (`Apify\LinkedInDriver`, extends `ApifyDriver` like the X and TikTok drivers): pick and test a profile/company posts actor, add `APIFY_LINKEDIN_ACTOR` to `.env.example` and `config/services.php`, rate limit and sync settings, counts against the existing Apify monthly budget
+- [ ] **X**: stays on Apify, no change
+- [ ] Switch Instagram to the Graph driver; keep the Apify Instagram driver for accounts marked as personal (`influencer_accounts` flag, e.g. `source = apify`)
+- [ ] Test: business account syncs through Graph, personal account falls back to Apify
+- [ ] Admin: platform status page shows each platform's last success, errors and quota use
+
+---
+
+## Phase 3: Database groundwork
+
+One migration batch for Phases 4 to 11.
+
+- [ ] `topics` table (`id`, `name`, `slug`, `icon`, `is_featured`) — or reuse `Taxonomy` if it fits; decide when building
+- [ ] `post_topic` (post_id, topic_id) and `influencer_topic` (influencer_id, topic_id, weight)
+- [ ] `posts.summary` (text, nullable), `posts.summarized_at`, `posts.hashtags` (json)
+- [ ] `topic_follows` (user_id, topic_id)
+- [ ] `user_preferences` json on `users`: interests, content mix (followed / balanced / discovery), freshness (latest / relevant), post types, platforms, language
+- [ ] `users.username` (unique), `users.bio`, `users.is_public`, avatar through media library
+- [ ] `collection_follows` (user_id, collection_id), `collections.cover`, `collections.followers_count`, `collections.featured_at`
+- [ ] `smart_feeds` (user_id, name, description, rules json: creators, topics, platforms, keywords; is_public, share_token, followers_count) and `smart_feed_follows`
+- [ ] `radars` (user_id, type: creator / keyword / topic, target, platforms json, enabled) — merge with `keyword_alerts` (migrate rows, keep one table)
+- [ ] `ai_briefings` (user_id, date, content json, created_at)
+- [ ] `ai_usage` (date, model, input_tokens, output_tokens, cost_usd) for the budget cap
+- [ ] Indexes for the new queries (posts by topic and date, influencers by country / category / platform)
+
+---
+
+## Phase 4: SmartLink across all platforms (client item 1)
+
+`SmartLink` already groups posts by the same creator within 24 hours with a shared link or 80% similar captions. Extend it, do not replace it.
+
+- [ ] Run it for every new platform (Facebook, Threads, LinkedIn, Spotify, Apple Podcasts)
+- [ ] Title match for podcasts and video: same episode on Spotify, Apple and YouTube
+- [ ] Optional AI check for close calls only (similarity 60–80%), so most grouping stays free
+- [ ] SmartLink page (`/smartlink`) like the mockup: stats (total posts, groups, duplicates merged), "Group similar posts" switch, filters by creator, topic and platform, grouped card with every source and "Open on …"
+- [ ] "Paste a post link" box: find the creator and the post, add the creator if needed (reuse `AccountFinder`)
+- [ ] Re-run `BackfillSmartLink` for existing posts
+- [ ] Tests: cross-platform group, podcast episode on 3 platforms, no false group across creators
+
+---
+
+## Phase 5: AI layer and AI Intelligence page (client item 2)
+
+### AI layer (used by Phases 6–11)
+
+- [ ] `App\AI\OpenAI` client (plain Laravel `Http`, no SDK needed): one place for calls, structured JSON output, retries, token counting, budget check, `ai_usage` log
+- [ ] Queue job `TagPost`: after `PostsSynced`, batch new posts → topics, hashtags and a one-line summary (small model). Skip posts with no text
+- [ ] Creator topic weights from their tagged posts (nightly)
+- [ ] Admin: AI spend this month, budget, pause switch; email when budget is reached (like `ApifyBudgetReached`)
+
+### AI Intelligence page (`/intelligence`)
+
+- [ ] **AI Daily Briefing:** each morning, per user, the main stories from followed creators, grouped by topic, with links to the posts. Generated by a scheduled job, stored in `ai_briefings`, sent in the email digest too
+- [ ] **Smart Catch-Up:** "since your last visit" (use `user_activity_days`): new posts, key updates, creator alerts, and a short summary
+- [ ] **Summarized posts:** list with the AI one-line summary and topic badge
+- [ ] **Topic Highlights:** top topics among followed creators with post counts and "Trending / Hot / Rising"
+- [ ] **Creator Compare preview:** what 3 creators said about one topic + a key takeaway (full Compare in Phase 11)
+- [ ] Personalize AI: my topics, followed creators, summary style (short / detailed), digest schedule
+- [ ] "Play Summary" (audio) is left out unless the client asks — needs a text-to-speech service
+
+---
+
+## Phase 6: Personalized Experience and Followly Discover (client items 3, 12)
+
+### Personalized (`/for-you`)
+
+- [ ] Onboarding: pick topics and a few creators after sign-up
+- [ ] Smart Feed: extend `SmartFeed` scoring with topic match, content mix (followed vs. discovery) and freshness setting; filters All / Following / Recommended / Topics; list and grid view
+- [ ] "Your Personalized Profile" match % = share of recent feed posts that match the user's interests
+- [ ] Recommendations: creators who share topics with the user's followed creators and are followed by similar users; hide already followed
+- [ ] Keyword Alerts panel (links to Radar)
+- [ ] Topic Preferences: follow / unfollow topics, add topic
+- [ ] Recommendation Controls: content mix, freshness, post types, saved to `user_preferences`
+
+### Followly Discover (`/discover`, replaces `/explore`)
+
+- [ ] Search creators, topics and interests (reuse `GlobalSearch`)
+- [ ] Tabs: Suggested Creators (from recommendations), Popular Topics, Trending Now
+- [ ] Follow from the card
+- [ ] Redirect `/explore` to `/discover`
+- [ ] Tests: recommendations exclude followed creators, preferences change the feed order
+
+---
+
+## Phase 7: Followly Pulse and Creator Leaderboard (client items 6, 7)
+
+### Followly Pulse (`/pulse`)
+
+- [ ] Pulse header: new posts, active creators, change vs. last 24h, countries
+- [ ] Trending Topics: posts per topic now vs. the previous period, % change, small inline SVG sparkline
+- [ ] Popular Posts (last 24 hours): highest engagement compared with each creator's usual
+- [ ] Rising Creators: reuse `TrendingRanker` growth
+- [ ] Real-Time Activity: latest syncs ("@MrBeast uploaded a video on YouTube", 20s ago); Livewire polling, no websockets
+- [ ] Filters: platform, category, country, language, time range
+- [ ] Global Trend Map: interest by country from creators' `country_id` (simple list with flags; map image only if time allows)
+- [ ] Cache Pulse numbers for 5 minutes
+
+### Creator Leaderboard (`/leaderboard`)
+
+- [ ] Tabs: Top Creators, Top Collections, Top Topics
+- [ ] Filters: Worldwide / country, category, platform
+- [ ] Sort: combined followers, engagement rate, growth (7 / 30 days)
+- [ ] Only verified metrics; platforms without follower counts (Apple Podcasts) are left out of follower rankings
+- [ ] Nightly job writes ranks so the page is one indexed query (extend `RankInfluencers`)
+
+---
+
+## Phase 8: Community Feeds (client item 4)
+
+Creator posts only (Phase 0 decision). No user posts, polls or comments.
+
+- [ ] `/community`: topic tiles with follower counts and Follow buttons
+- [ ] Topic page `/community/{topic}`: feed of creator posts in that topic; tabs Community Feed, Creator Updates, Trending, Collections
+- [ ] Topic overview: followers, posts, active creators; Top creators in this topic
+- [ ] Trending Discussions: most-engaged posts / stories in the topic
+- [ ] "My Followed Topics" with Manage
+- [ ] "Suggest a topic" form → admin review in Filament
+
+---
+
+## Phase 9: User profiles, Public Collections and Shareable Smart Feeds (client items 5, 13)
+
+### User profiles
+
+- [ ] Public profile `/u/{username}`: avatar, bio, location, joined date, interest badges, collections, shared feeds, followers / following counts
+- [ ] Follow other users; Similar Curators
+- [ ] Public / private profile switch in Settings
+- [ ] Share profile link and QR code (reuse `chillerlan/php-qrcode`)
+
+### Public Collections (`/collections/explore`)
+
+- [ ] Featured collections (admin picks), popular, recently shared
+- [ ] Browse by topic; sort: most followed, trending, recently updated, most saved
+- [ ] Follow / save a collection; the creators in it appear in a "Followed collections" feed filter
+- [ ] Collection cover image
+
+### Shareable Smart Feeds (`/feeds`)
+
+- [ ] Create a feed from rules: creators, topics, platforms, keywords
+- [ ] My Feeds / Popular Feeds
+- [ ] Public link `/f/{token}` works for guests (like `/c/{token}`), with Open Graph image for WhatsApp and X previews
+- [ ] Copy link, share to WhatsApp and X
+- [ ] Follow a feed; owner can edit, unpublish or delete
+- [ ] Tests: private feed link returns 404, guest can view a public feed
+
+---
+
+## Phase 10: Followly Radar and Smart Notifications (client items 8, 11)
+
+### Followly Radar (`/radar`, takes over `/alerts`)
+
+- [ ] Watch creators, keywords and topics, per platform
+- [ ] Tabs: All Alerts, Creators, Topics, Keywords
+- [ ] "Breaking" flag: a post far above the creator's usual engagement, or a topic suddenly spiking
+- [ ] Add Alert dialog
+- [ ] Redirect `/alerts` to `/radar`; move existing keyword alerts
+
+### Smart Notifications
+
+- [ ] One matcher after each sync: followed creator posts, Radar keywords, topic updates, breaking alerts (extend `KeywordAlertNotification` / `NewPostNotification`)
+- [ ] Per-type preferences: in-app, email, push (mobile / watch already use `SendPush`), and quiet hours
+- [ ] Batch: never more than N push notifications an hour; the rest go into the digest
+- [ ] Notification history page with filters and mark all read (exists; add types and filters)
+- [ ] Tests: no duplicate alert when one post matches two rules
+
+---
+
+## Phase 11: Creator Activity Calendar and Creator Compare (client items 9, 10)
+
+### Calendar (`/calendar`)
+
+- [ ] Month, week and day views of posts by followed creators, coloured dots per platform
+- [ ] Filters: creators, platforms, collection
+- [ ] Upcoming activity: scheduled YouTube premieres / live streams where the API gives a start time; otherwise only past posts (no guessing)
+- [ ] Click a day → that day's posts
+
+### Compare (`/compare`)
+
+- [ ] Pick 2–5 creators (search + add)
+- [ ] Period: 7 / 30 / 90 days
+- [ ] Rows: total posts, posting frequency, total views, average engagement, top topics, platforms
+- [ ] "Not available" where a platform has no metric, never 0
+- [ ] AI key takeaway (large model), cached per creator set and period
+- [ ] Share comparison link
+
+---
+
+## Phase 12: Navigation, admin, mobile check, tests and launch
+
+- [ ] Sidebar groups with the new pages; mobile bottom bar keeps the 5 main ones
+- [ ] Admin: topics, featured collections and feeds, suggested topics, AI usage, platform status
+- [ ] Watch / mobile API: add Briefing, Radar and new platforms to the existing endpoints (only what the app needs)
+- [ ] Every new page checked at phone width and on desktop, in English and Arabic (RTL)
+- [ ] Feature tests for every page and job; driver tests with recorded responses
+- [ ] Load check: Pulse, Leaderboard and feeds under 300 ms with production-size data
+- [ ] Update `readme.md` and `.env.example`
+- [ ] Deploy: migrations, queue workers, scheduler entries for AI and ranking jobs
