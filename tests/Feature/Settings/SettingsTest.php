@@ -50,7 +50,7 @@ it('shows the settings page with the current values', function () {
         ->assertSet('name', 'Old Name')
         ->assertSet('digest', 'weekly')
         ->assertSet('notifyInApp', true)
-        ->assertSet('platforms', ['youtube', 'instagram', 'x']);
+        ->assertSet('platforms', ['youtube', 'instagram', 'x', 'facebook', 'threads', 'linkedin', 'spotify', 'apple_podcasts']);
 });
 
 it('sends guests to the login page', function () {
@@ -148,7 +148,7 @@ it('saves notification preferences', function () {
     Volt::test('settings')
         ->set('notifyInApp', false)
         ->set('digest', 'daily')
-        ->set('platforms', ['youtube', 'x'])
+        ->set('platforms', ['youtube', 'x', 'facebook', 'threads', 'linkedin', 'spotify', 'apple_podcasts'])
         ->call('saveNotifications')
         ->assertHasNoErrors()
         ->assertDispatched('notifications-saved');
@@ -162,7 +162,7 @@ it('saves notification preferences', function () {
 
     Volt::test('settings')
         ->set('digest', 'off')
-        ->set('platforms', ['youtube', 'instagram', 'tiktok', 'x'])
+        ->set('platforms', array_column(Platform::cases(), 'value'))
         ->call('saveNotifications');
 
     $this->user->refresh();

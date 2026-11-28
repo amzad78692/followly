@@ -151,14 +151,4 @@ abstract class ApifyDriver extends Driver
     {
         return config('services.apify.actors.'.$this->platform()->value);
     }
-
-    /**
-     * Integer metrics with missing values dropped.
-     *
-     * @return array<string, int>
-     */
-    protected function metrics(array $values): array
-    {
-        return array_map('intval', array_filter($values, fn ($value) => is_numeric($value)));
-    }
 }

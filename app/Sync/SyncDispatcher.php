@@ -5,6 +5,7 @@ namespace App\Sync;
 use App\Enums\Platform;
 use App\Enums\SyncStatus;
 use App\Jobs\SyncAccountPosts;
+use App\Jobs\SyncAccountProfile;
 use App\Jobs\SyncApifyBatch;
 use App\Jobs\SyncYouTubeProfiles;
 use App\Models\InfluencerAccount;
@@ -49,8 +50,8 @@ class SyncDispatcher
     }
 
     /**
-     * Queue the daily profile refresh. Only YouTube needs it: Apify runs return the profile
-     * with every post sync.
+     * Queue the daily profile refresh for platforms read through an official API: YouTube in
+     * batches, the others one job per account. Apify runs return the profile with every post sync.
      *
      * @return int accounts queued
      */
@@ -60,7 +61,12 @@ class SyncDispatcher
 
         $ids->chunk(YouTubeDriver::BATCH_SIZE)->each(fn (Collection $chunk) => SyncYouTubeProfiles::dispatch($chunk->values()->all()));
 
-        return $ids->count();
+        $official = collect(Platform::cases())->reject(fn (Platform $platform) => $platform === Platform::YouTube || $this->usesApify($platform));
+
+        $others = InfluencerAccount::tracked()->whereIn('platform', $official)->get()
+            ->each(fn (InfluencerAccount $account) => SyncAccountProfile::dispatch($account));
+
+        return $ids->count() + $others->count();
     }
 
     /**

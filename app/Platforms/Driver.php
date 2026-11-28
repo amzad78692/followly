@@ -5,6 +5,7 @@ namespace App\Platforms;
 use App\Enums\Platform;
 use App\Platforms\Contracts\PlatformDriver;
 use App\Platforms\Data\AccountData;
+use App\Platforms\Exceptions\PlatformException;
 use App\Platforms\Exceptions\RateLimitedException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -67,6 +68,46 @@ abstract class Driver implements PlatformDriver
             ->timeout(30)
             ->retry(config('platforms.retry_backoff'), 0, fn (\Throwable $e) => $e instanceof ConnectionException
                 || ($e instanceof RequestException && ($e->response->status() === 429 || $e->response->serverError())), throw: false);
+    }
+
+    /**
+     * One throttled GET for the official-API drivers. Null on 404; other failures throw.
+     *
+     * @throws PlatformException
+     */
+    protected function getJson(string $url, array $query = [], ?string $token = null): ?array
+    {
+        $this->throttle();
+
+        try {
+            $response = $this->http()->when($token, fn (PendingRequest $http) => $http->withToken($token))->get($url, $query);
+        } catch (ConnectionException $e) {
+            throw new PlatformException($this->platform(), 'API is unreachable: '.$e->getMessage(), previous: $e);
+        }
+
+        if ($response->notFound()) {
+            return null;
+        }
+
+        if ($response->status() === 429) {
+            throw new RateLimitedException($this->platform(), (int) ($response->header('Retry-After') ?: 60));
+        }
+
+        if ($response->failed()) {
+            throw PlatformException::fromResponse($this->platform(), $response);
+        }
+
+        return $response->json() ?? [];
+    }
+
+    /**
+     * Integer metrics with missing values dropped.
+     *
+     * @return array<string, int>
+     */
+    protected function metrics(array $values): array
+    {
+        return array_map('intval', array_filter($values, fn ($value) => is_numeric($value)));
     }
 
     /**

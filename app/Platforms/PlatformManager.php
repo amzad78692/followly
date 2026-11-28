@@ -3,12 +3,18 @@
 namespace App\Platforms;
 
 use App\Enums\Platform;
+use App\Platforms\Apify\FacebookDriver;
 use App\Platforms\Apify\InstagramDriver;
+use App\Platforms\Apify\LinkedInDriver;
 use App\Platforms\Apify\TikTokDriver;
 use App\Platforms\Apify\XDriver;
+use App\Platforms\ApplePodcasts\ApplePodcastsDriver;
 use App\Platforms\Contracts\PlatformDriver;
 use App\Platforms\Data\AccountData;
 use App\Platforms\Exceptions\PlatformException;
+use App\Platforms\Meta\InstagramGraphDriver;
+use App\Platforms\Meta\ThreadsDriver;
+use App\Platforms\Spotify\SpotifyDriver;
 use App\Platforms\YouTube\YouTubeDriver;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Collection;
@@ -25,9 +31,19 @@ class PlatformManager
         'instagram' => InstagramDriver::class,
         'tiktok' => TikTokDriver::class,
         'x' => XDriver::class,
+        'facebook' => FacebookDriver::class,
+        'threads' => ThreadsDriver::class,
+        'linkedin' => LinkedInDriver::class,
+        'spotify' => SpotifyDriver::class,
+        'apple_podcasts' => ApplePodcastsDriver::class,
     ];
 
-    public function __construct(protected Container $container) {}
+    public function __construct(protected Container $container)
+    {
+        if (InstagramGraphDriver::configured()) {
+            $this->drivers['instagram'] = InstagramGraphDriver::class;
+        }
+    }
 
     public function driver(Platform|string $platform): PlatformDriver
     {
@@ -74,7 +90,7 @@ class PlatformManager
             return $this->forUrl($input)?->resolve($input)?->withSource('search');
         }
 
-        foreach ($this->drivers() as $driver) {
+        foreach ($this->drivers()->filter(fn (PlatformDriver $driver) => $driver->platform()->guessesHandle()) as $driver) {
             try {
                 if ($account = $driver->resolve($input)) {
                     return $account->withSource('search');

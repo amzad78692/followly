@@ -45,7 +45,7 @@ class AccountFinder
         }
 
         if (config('platforms.discovery.same_handle')) {
-            foreach ($this->platforms->drivers()->except($found->keys()->all()) as $platform => $driver) {
+            foreach ($this->platforms->drivers()->except($found->keys()->all())->filter(fn ($driver) => $driver->platform()->guessesHandle()) as $platform => $driver) {
                 if ($match = InfluencerAccount::findByHandle($account->handle, $driver->platform())?->toAccountData()
                     ?? $this->attempt(fn () => $driver->resolve($account->handle))) {
                     $found->put($platform, $match->withSource('handle'));

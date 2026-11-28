@@ -52,7 +52,29 @@ return [
             'instagram' => env('APIFY_INSTAGRAM_ACTOR', 'apify/instagram-profile-scraper'),
             'tiktok' => env('APIFY_TIKTOK_ACTOR', 'clockworks/tiktok-scraper'),
             'x' => env('APIFY_X_ACTOR', 'apidojo/tweet-scraper'),
+            'linkedin' => env('APIFY_LINKEDIN_ACTOR', 'harvestapi/linkedin-profile-posts'),
+            'facebook' => env('APIFY_FACEBOOK_ACTOR', 'apify/facebook-posts-scraper'),
         ],
+    ],
+
+    // Meta Graph API. Instagram uses Business Discovery through Followly's own Instagram Business
+    // account; leave the token empty to keep Instagram on Apify. A System User token does not expire.
+    'meta' => [
+        'graph_version' => env('META_GRAPH_VERSION', 'v27.0'),
+        'token' => env('META_ACCESS_TOKEN'),
+        'instagram_user_id' => env('META_INSTAGRAM_USER_ID'),
+    ],
+
+    // Threads API (profile discovery). Long-lived tokens last 60 days; threads:refresh-token renews them.
+    'threads' => [
+        'token' => env('THREADS_ACCESS_TOKEN'),
+    ],
+
+    // Spotify Web API, client credentials. Podcast shows and episodes only: artist follower counts were removed in 2026.
+    'spotify' => [
+        'client_id' => env('SPOTIFY_CLIENT_ID'),
+        'client_secret' => env('SPOTIFY_CLIENT_SECRET'),
+        'market' => env('SPOTIFY_MARKET', 'US'),
     ],
 
     // Push to watches and phones. A provider left empty is skipped.

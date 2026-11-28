@@ -16,7 +16,7 @@ Legend: `[x]` done · `[ ]` to do
 
 - [ ] Phase 0: Decisions, API accounts and app reviews
 - [ ] Phase 1: Finish Phase 2 (client item 14)
-- [ ] Phase 2: Platform drivers (4 official APIs + LinkedIn and Facebook on Apify)
+- [x] Phase 2: Platform drivers (4 official APIs + LinkedIn and Facebook on Apify)
 - [ ] Phase 3: Database groundwork
 - [ ] Phase 4: SmartLink across all platforms (item 1)
 - [ ] Phase 5: AI layer (topics, summaries) and AI Intelligence page (item 2)
@@ -92,30 +92,34 @@ Client: "Fix Creator Analytics, Watchlist, My Feed, Timeline, Explore Influencer
 
 Each driver implements the existing `PlatformDriver` contract (`resolve`, `fetchProfile`, `fetchRecentPosts`) and returns `AccountData` / `PostData`, so syncing, the admin "Add from link" action and the feed work without changes.
 
+**Built and tested with recorded responses. Not yet tried against the live APIs:** that needs the keys from Phase 0 (Meta, Threads, Spotify) and an Apify test run for LinkedIn and Facebook.
+
 ### Shared
 
-- [ ] Add `Facebook`, `Threads`, `LinkedIn`, `ApplePodcasts`, `Spotify` to the `Platform` enum: label, colour, unit ("Followers" / "Listeners" / none), `profileUrl`, `hosts`
-- [ ] Add `episode` to `PostType`
-- [ ] Per-platform rate limit, sync minutes and max in `.env` (same pattern as `INSTAGRAM_RATE_LIMIT`)
-- [ ] One `MetaGraphClient` for Facebook, Instagram and Threads (token, versioned base URL, error codes, rate-limit headers → `RateLimitedException`)
-- [ ] Token refresh: long-lived Meta tokens expire after 60 days. Store them in settings, refresh on a schedule, email admins before expiry
-- [ ] Platform icons for the new platforms in the UI
-- [ ] Each driver: a test with recorded API responses (no live calls in tests)
+- [x] Add `Facebook`, `Threads`, `LinkedIn`, `Spotify`, `ApplePodcasts` to the `Platform` enum: label, colour, `profileUrl`, `hosts`
+- [x] Add `episode` to `PostType` (counts as "Other" in the analytics content breakdown)
+- [x] Per-platform rate limit, sync minutes and max in `.env.example` and `config/platforms.php`
+- [x] Bare usernames are only guessed on YouTube, Instagram, TikTok, X and Threads (`Platform::guessesHandle`); LinkedIn and Facebook guesses would each cost an Apify run, podcasts have no usernames
+- [x] Shared `Driver::getJson()` (throttle, retries, 404 → not found, 429 → rate limited) and `Meta\MetaRequests` (reads Meta's 400 errors: bad token throws, rate limit throws, anything else = account cannot be read)
+- [x] Threads token renewal: `threads:refresh-token` runs weekly, stores the new token, emails admins if it fails. Instagram uses a Meta System User token, which does not expire
+- [x] Daily profile refresh (`platforms:sync profiles`) now also covers Instagram (Graph), Threads, Spotify and Apple Podcasts
+- [x] Platform icons for the new platforms
+- [x] Tests with recorded API responses for every driver (`tests/Feature/Platforms/NewPlatformDriversTest.php`)
 
 ### Drivers
 
-- [ ] **Instagram** (`InstagramGraphDriver`): Business Discovery `fields=business_discovery.username(x){followers_count,media_count,media{caption,like_count,comments_count,timestamp,permalink,media_type,media_url,thumbnail_url}}`. When Business Discovery says the account is not a Business/Creator account, mark it and sync it through Apify instead
-- [ ] **Threads**: profile lookup, recent threads with metrics
-- [ ] **Facebook** (`Apify\FacebookDriver`, extends `ApifyDriver`): pick and test a pages/posts actor, add `APIFY_FACEBOOK_ACTOR` to `.env.example` and `config/services.php`, rate limit and sync settings, counts against the Apify monthly budget
+- [x] **Instagram** (`Meta\InstagramGraphDriver`): Business Discovery, used only when `META_ACCESS_TOKEN` and `META_INSTAGRAM_USER_ID` are set; otherwise Instagram stays on Apify
+- [x] Personal Instagram accounts: when Business Discovery cannot read an account it is marked `influencer_accounts.via = apify` and syncs through the Apify Instagram driver from then on (tested)
+- [x] **Threads** (`Meta\ThreadsDriver`): `profile_lookup` (followers, verified, bio) and `profile_posts`. Meta gives no likes or replies on other people's posts, so Threads posts have no metrics
+- [x] **Facebook** (`Apify\FacebookDriver`, actor `apify/facebook-posts-scraper`): pages and public profiles. The actor gives no follower count, and a page with no recent posts is not found
 - [ ] **Facebook Graph** (only if PPCA is approved): page lookup, page fields, `/posts` with reactions and comments summaries; then switch Facebook from Apify to it
-- [ ] **Apple Podcasts**: resolve from `podcasts.apple.com/.../id123` or a name via Search/Lookup API, then read the RSS `feedUrl` for episodes (title, date, duration, link, artwork)
-- [ ] **Spotify**: resolve `open.spotify.com/show/...` and `/artist/...`; shows → episodes; artists → followers and popularity
+- [x] **Apple Podcasts** (`ApplePodcasts\ApplePodcastsDriver`): one iTunes Lookup call returns the show and its latest episodes (no RSS parsing needed). Apple publishes no follower or play counts
+- [x] **Spotify** (`Spotify\SpotifyDriver`): podcast shows and episodes. Artists dropped: Spotify removed artist followers and popularity in February 2026. New Development Mode apps need a Spotify Premium owner
 - [x] **TikTok**: stays on `Apify\TikTokDriver`, no change
-- [ ] **LinkedIn** (`Apify\LinkedInDriver`, extends `ApifyDriver` like the X and TikTok drivers): pick and test a profile/company posts actor, add `APIFY_LINKEDIN_ACTOR` to `.env.example` and `config/services.php`, rate limit and sync settings, counts against the existing Apify monthly budget
-- [ ] **X**: stays on Apify, no change
-- [ ] Switch Instagram to the Graph driver; keep the Apify Instagram driver for accounts marked as personal (`influencer_accounts` flag, e.g. `source = apify`)
-- [ ] Test: business account syncs through Graph, personal account falls back to Apify
-- [ ] Admin: platform status page shows each platform's last success, errors and quota use
+- [x] **LinkedIn** (`Apify\LinkedInDriver`, actor `harvestapi/linkedin-profile-posts`, no cookies, about $1.50 per 1,000 posts): personal profiles. No follower count; company pages need a second actor (`harvestapi/linkedin-company-posts`), add when asked
+- [x] **X**: stays on Apify, no change
+- [x] Admin: the existing platform status widget lists every platform's last success and errors automatically
+- [ ] Live check with real keys: add one creator per new platform on staging and run a sync
 
 ---
 

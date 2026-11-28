@@ -11,6 +11,11 @@ enum Platform: string implements HasColor, HasLabel
     case Instagram = 'instagram';
     case TikTok = 'tiktok';
     case X = 'x';
+    case Facebook = 'facebook';
+    case Threads = 'threads';
+    case LinkedIn = 'linkedin';
+    case Spotify = 'spotify';
+    case ApplePodcasts = 'apple_podcasts';
 
     public function label(): string
     {
@@ -19,6 +24,11 @@ enum Platform: string implements HasColor, HasLabel
             self::Instagram => 'Instagram',
             self::TikTok => 'TikTok',
             self::X => 'X',
+            self::Facebook => 'Facebook',
+            self::Threads => 'Threads',
+            self::LinkedIn => 'LinkedIn',
+            self::Spotify => 'Spotify',
+            self::ApplePodcasts => 'Apple Podcasts',
         };
     }
 
@@ -35,8 +45,10 @@ enum Platform: string implements HasColor, HasLabel
         return match ($this) {
             self::YouTube => 'danger',
             self::Instagram => 'warning',
-            self::TikTok => 'info',
-            self::X => 'gray',
+            self::TikTok, self::Facebook, self::LinkedIn => 'info',
+            self::X, self::Threads => 'gray',
+            self::Spotify => 'success',
+            self::ApplePodcasts => 'primary',
         };
     }
 
@@ -48,6 +60,18 @@ enum Platform: string implements HasColor, HasLabel
         return $this === self::YouTube ? 'Subscribers' : 'Followers';
     }
 
+    /**
+     * Whether a bare username can be tried on this platform when looking a creator up.
+     * Podcasts have no usernames, and LinkedIn and Facebook guesses each cost an Apify run.
+     */
+    public function guessesHandle(): bool
+    {
+        return in_array($this, [self::YouTube, self::Instagram, self::TikTok, self::X, self::Threads], true);
+    }
+
+    /**
+     * Fallback profile link when a driver gave none. Podcast links need the show id, so drivers always store them.
+     */
     public function profileUrl(string $handle): string
     {
         $handle = ltrim($handle, '@');
@@ -57,6 +81,11 @@ enum Platform: string implements HasColor, HasLabel
             self::Instagram => "https://www.instagram.com/{$handle}",
             self::TikTok => "https://www.tiktok.com/@{$handle}",
             self::X => "https://x.com/{$handle}",
+            self::Facebook => "https://www.facebook.com/{$handle}",
+            self::Threads => "https://www.threads.com/@{$handle}",
+            self::LinkedIn => str_contains($handle, '/') ? "https://www.linkedin.com/{$handle}" : "https://www.linkedin.com/in/{$handle}",
+            self::Spotify => 'https://open.spotify.com/search/'.rawurlencode($handle),
+            self::ApplePodcasts => 'https://podcasts.apple.com/search?term='.rawurlencode($handle),
         };
     }
 
@@ -70,6 +99,11 @@ enum Platform: string implements HasColor, HasLabel
             self::Instagram => ['instagram.com', 'www.instagram.com'],
             self::TikTok => ['tiktok.com', 'www.tiktok.com', 'vm.tiktok.com'],
             self::X => ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com'],
+            self::Facebook => ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.com'],
+            self::Threads => ['threads.com', 'www.threads.com', 'threads.net', 'www.threads.net'],
+            self::LinkedIn => ['linkedin.com', 'www.linkedin.com'],
+            self::Spotify => ['open.spotify.com'],
+            self::ApplePodcasts => ['podcasts.apple.com'],
         };
     }
 
