@@ -234,8 +234,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
 
 <div class="mx-auto max-w-3xl space-y-6">
     <div>
-        <flux:heading size="xl" level="1" class="font-bold!">Settings</flux:heading>
-        <flux:text class="mt-1">Your account, sign-in, notifications, alerts and devices.</flux:text>
+        <x-page-header icon="cog-6-tooth" title="Settings" subtitle="Your account, sign-in, notifications, alerts and devices." />
 
         <nav class="mt-4 flex flex-wrap gap-2 text-sm">
             @foreach (['account' => 'Account', 'login' => 'Login methods', 'notifications' => 'Notifications', 'alerts' => 'Alerts', 'devices' => 'Devices'] as $anchor => $label)
@@ -419,7 +418,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
     </section>
 
     {{-- Delete account --}}
-    <section id="delete" class="rounded-2xl border border-red-200 bg-white p-5 sm:p-6">
+    <section id="delete" class="card border-red-200! p-5 sm:p-6">
         <flux:heading size="lg">Delete account</flux:heading>
         <flux:text class="mt-1">Your follows, notifications and settings are removed for good. Creators you added stay on Followly.</flux:text>
 

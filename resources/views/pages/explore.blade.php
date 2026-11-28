@@ -72,7 +72,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Explore')] class extends 
     public function sections()
     {
         $query = fn () => Influencer::query()
-            ->with(['category', 'country', 'accounts'])
+            ->with(['category', 'country', 'accounts', 'media'])
             ->when($this->activeCategory, fn (Builder $q, Taxonomy $category) => $q->where('category_id', $category->id))
             ->when($this->activeCountry, fn (Builder $q, Country $country) => $q->where('country_id', $country->id))
             ->mostTracked();
@@ -125,8 +125,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Explore')] class extends 
 }; ?>
 
 <div class="mx-auto max-w-6xl">
-    <flux:heading size="xl" level="1" class="font-bold!">Explore Influencers</flux:heading>
-    <flux:text class="mt-1">Discover trending creators from around the world.</flux:text>
+    <x-page-header icon="globe-alt" title="Explore Influencers" subtitle="Discover trending creators from around the world." />
 
     <div class="mt-5 flex flex-wrap gap-2">
         @foreach ($this::TABS as $key => $label)

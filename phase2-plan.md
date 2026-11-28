@@ -154,3 +154,7 @@ Google Analytics is the only outside service. Every other number comes from our 
 - [x] Run migrations and the SmartLink backfill on production
 - [x] Switch the main navigation to Dashboard and redirect `/feed`
 - [x] Watch errors and the admin dashboard for the first week
+
+### UI redesign launch (added with UI redesign Phase H)
+
+- [ ] Back up the database, then run the UI redesign migrations on production: `2026_11_12_100001_create_saved_posts_table`, `2026_11_12_100002_add_sharing_to_collections`, `2026_11_12_100003_add_alert_switches`

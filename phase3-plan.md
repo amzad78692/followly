@@ -77,13 +77,13 @@ This is the most important part of the plan. Most platforms do **not** let an ap
 Client: "Fix Creator Analytics, Watchlist, My Feed, Timeline, Explore Influencers, search, sorting, notifications, cross-platform synchronization, creator links, and account functionality."
 
 - [ ] Get the client's list of broken things, with screenshots or steps, and turn each into a checkbox here
-- [ ] UI redesign Phase G: Search, Discover, Notifications and Settings restyle
-- [ ] UI redesign Phase H: mobile check, tests and push
-- [ ] Go through each page on desktop and mobile: Creator Analytics, Watchlist, My Feed, Timeline, Explore Influencers, Search, Notifications, Settings
-- [ ] Check every sort option on every list works and is kept in the URL
-- [ ] Sync health: find accounts stuck in a failed state, check `SyncStatus` handling and retries, check the `CheckHealth` alerts fire
-- [ ] Creator links: every platform icon opens the right profile (`Platform::profileUrl`)
-- [ ] Account: register, login, Google and Apple login, password set and reset, email verify, delete account
+- [x] UI redesign Phase G: Search, Discover, Notifications and Settings restyle
+- [x] UI redesign Phase H: mobile check, tests and push
+- [x] Go through each page on desktop and mobile: Creator Analytics, Watchlist, My Feed, Timeline, Explore Influencers, Search, Notifications, Settings (12 pages load, no sideways scroll at 375px)
+- [x] Check every sort option on every list works and is kept in the URL (My Influencers filters were not; fixed with a test)
+- [x] Sync health: find accounts stuck in a failed state, check `SyncStatus` handling and retries, check the `CheckHealth` alerts fire (stuck "syncing" retried after 1 hour, failed after `failed_retry_hours`; local failures are demo seed accounts with fake ids)
+- [x] Creator links: every platform icon opens the right profile (`Platform::profileUrl`) (checked YouTube, Instagram, TikTok and X on the About tab)
+- [ ] Account: register, login, Google and Apple login, password set and reset, email verify, delete account (covered by the auth tests; Google and Apple still need a live check on staging)
 - [ ] Fix all found bugs, each with a test
 
 ---

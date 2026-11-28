@@ -91,16 +91,11 @@ new #[Layout('components.layouts.dashboard')] #[Title('Search')] class extends C
 }; ?>
 
 <div class="mx-auto max-w-6xl">
-    <flux:heading size="xl" level="1" class="font-bold!">
-        @if ($this->searchable)
-            Results for “{{ trim($q) }}”
-        @else
-            Search
-        @endif
-    </flux:heading>
+    <x-page-header icon="magnifying-glass"
+        :title="$this->searchable ? 'Results for “'.trim($q).'”' : 'Search'"
+        :subtitle="$this->searchable ? 'Creators, posts, categories and countries that match.' : 'Type at least '.config('discovery.search.min_length').' characters in the search box to find influencers, categories and countries.'" />
 
     @if (! $this->searchable)
-        <flux:text class="mt-1">Type at least {{ config('discovery.search.min_length') }} characters in the search box to find influencers, categories and countries.</flux:text>
     @elseif ($this->influencers->isEmpty() && $this->posts->isEmpty() && $this->categories->isEmpty() && $this->countries->isEmpty())
         <div class="mt-8 rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
             <flux:icon.magnifying-glass class="mx-auto size-10 text-zinc-300" />

@@ -103,16 +103,11 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
 }; ?>
 
 <div class="mx-auto max-w-3xl">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <flux:heading size="xl" level="1" class="font-bold!">Notifications</flux:heading>
-            <flux:text class="mt-1">New posts from the creators you track, and your keyword alerts.</flux:text>
-        </div>
-
+    <x-page-header icon="bell" title="Notifications" subtitle="New posts from the creators you track, and your keyword alerts.">
         @if ($this->unreadCount)
             <flux:button size="sm" icon="check" wire:click="markAllRead">Mark all as read</flux:button>
         @endif
-    </div>
+    </x-page-header>
 
     @unless (auth()->user()->notify_in_app)
         <flux:callout icon="bell-slash" class="mt-4">
@@ -148,7 +143,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
             <div wire:key="notification-{{ $notification->id }}" @class([
                 'group flex items-start gap-3 rounded-2xl border p-4 transition',
                 'border-khaki/50 bg-sand' => $notification->unread(),
-                'border-zinc-200 bg-white' => $notification->read(),
+                'border-zinc-200/80 bg-ivory' => $notification->read(),
             ])>
                 <button type="button" wire:click="open('{{ $notification->id }}')" class="flex min-w-0 flex-1 items-start gap-3 text-start">
                     <span class="relative shrink-0">

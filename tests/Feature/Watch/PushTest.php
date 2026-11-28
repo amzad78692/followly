@@ -285,7 +285,8 @@ it('sends to APNs with a valid ES256 token and the right topic', function () {
 
 it('removes a token APNs reports as unregistered', function () {
     $path = tempnam(sys_get_temp_dir(), 'apns');
-    file_put_contents($path, makeRsaKey());
+    // APNs keys are EC (ES256); an RSA key made the signature parsing fail on a few runs.
+    file_put_contents($path, makeKey(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1'])[0]);
 
     config(['services.push.apns.key_path' => $path, 'services.push.apns.key_id' => 'K', 'services.push.apns.team_id' => 'T']);
     Http::fake(['api.push.apple.com/*' => Http::response(['reason' => 'Unregistered'], 410)]);

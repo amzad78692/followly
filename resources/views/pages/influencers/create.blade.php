@@ -126,8 +126,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Add Influencer')] class e
 }; ?>
 
 <div class="mx-auto max-w-3xl">
-    <flux:heading size="xl" level="1" class="font-bold!">Add Influencer</flux:heading>
-    <flux:text class="mt-1">Paste a link or username and we'll find their social media accounts.</flux:text>
+    <x-page-header icon="user-plus" title="Add Influencer" subtitle="Paste a link or username and we'll find their social media accounts." />
 
     <form wire:submit="search" class="mt-6 flex gap-3">
         <div class="flex-1">

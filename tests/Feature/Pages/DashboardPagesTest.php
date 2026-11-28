@@ -143,6 +143,16 @@ it('lists, searches and unfollows my influencers', function () {
         ->and($this->user->isFollowing($beta))->toBeTrue();
 });
 
+it('keeps my influencers filters in the address bar', function () {
+    $this->user->follow(creator('Alpha Creator', ['youtube' => '@alpha']));
+    $this->user->follow(creator('Beta Creator', ['tiktok' => '@beta']));
+
+    $this->get(route('influencers.index', ['platform' => 'tiktok']))
+        ->assertOk()
+        ->assertDontSee('Alpha Creator')
+        ->assertSee('Beta Creator');
+});
+
 it('shows a profile with its posts and follows from it', function () {
     $influencer = creator('Profile Person', ['youtube' => '@profile']);
     Post::factory()->for($influencer->accounts->first(), 'account')->create(['title' => 'Profile video']);

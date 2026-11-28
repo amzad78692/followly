@@ -32,7 +32,7 @@ class GlobalSearch
     public function influencers(string $term, int $limit): Collection
     {
         return Influencer::query()
-            ->with(['category', 'country', 'accounts'])
+            ->with(['category', 'country', 'accounts', 'media'])
             ->where(fn (Builder $q) => $q
                 ->search(trim($term))
                 ->orWhereHas('category', fn (Builder $q) => $q->where('name', 'like', '%'.trim($term).'%'))

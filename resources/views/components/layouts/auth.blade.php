@@ -7,7 +7,7 @@
     <div class="flex min-h-screen flex-col items-center justify-center px-4 py-12">
         <x-brand class="mb-8" />
 
-        <div class="w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm">
+        <div class="card w-full max-w-sm rounded-3xl! p-8">
             {{ $slot }}
         </div>
     </div>

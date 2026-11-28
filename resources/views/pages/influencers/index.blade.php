@@ -7,14 +7,18 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
 
 new #[Layout('components.layouts.dashboard')] #[Title('My Influencers')] class extends Component {
+    #[Url(except: '')]
     public string $search = '';
 
     /** Category id. */
+    #[Url(except: '')]
     public string $category = '';
 
+    #[Url(except: '')]
     public string $platform = '';
 
     public ?int $unfollowing = null;
@@ -69,13 +73,9 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Influencers')] class e
 }; ?>
 
 <div class="mx-auto max-w-5xl">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <flux:heading size="xl" level="1" class="font-bold!">My Influencers</flux:heading>
-            <flux:text class="mt-1">Manage the creators you're tracking.</flux:text>
-        </div>
+    <x-page-header icon="users" title="My Influencers" subtitle="Manage the creators you're tracking.">
         <flux:button variant="primary" icon="plus" :href="route('influencers.create')" wire:navigate>Add Influencer</flux:button>
-    </div>
+    </x-page-header>
 
     <div class="mt-6 card">
         <div class="grid grid-cols-2 gap-3 border-b border-zinc-200 p-4 sm:flex sm:flex-wrap sm:items-center">

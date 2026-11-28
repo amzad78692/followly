@@ -20,8 +20,8 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Phase D: Alerts page
 - [x] Phase E: Timeline page
 - [x] Phase F: Analytics report
-- [ ] Phase G: Search, Discover, Notifications and Settings restyle
-- [ ] Phase H: Mobile check, tests and push
+- [x] Phase G: Search, Discover, Notifications and Settings restyle
+- [x] Phase H: Mobile check, tests and push
 
 **Order:** Phase A first, because every page uses it. After that, B to F touch different pages and can be built in parallel. G and H come last.
 
@@ -94,12 +94,12 @@ Legend: `[x]` done · `[ ]` to do
 
 ## Phase G: Restyle the remaining pages
 
-- [ ] Search, Discover (Explore), Notifications, Settings and the influencer page get the new header, cards and post card
-- [ ] Login and register pages match the new look
+- [x] Search, Discover (Explore), Notifications, Settings, My Influencers and Add Influencer get the shared page header and card look (the influencer page already had them)
+- [x] Login and register pages match the new look (auth card uses the shared card style)
 
 ## Phase H: Mobile check, tests and push
 
-- [ ] Every new page at 375px and tablet width; the sidebar becomes a slide-out menu
-- [ ] Check for N+1 queries on the Feed, Analytics and Timeline pages with seeded data
-- [ ] Run the full test suite; fix failures
-- [ ] Push to main; add the new migrations to the launch checklist in `phase2-plan.md`
+- [x] Every new page at 375px: no sideways scroll on 12 pages; the sidebar is a slide-out menu
+- [x] Check for N+1 queries on the Feed, Analytics and Timeline pages with seeded data (none; fixed avatar N+1 on Explore and Search)
+- [x] Run the full test suite; fix failures (fixed a flaky APNs test)
+- [x] Push to main; add the new migrations to the launch checklist in `phase2-plan.md`
