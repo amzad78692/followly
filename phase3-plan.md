@@ -146,13 +146,13 @@ One migration batch for Phases 4 to 11.
 
 `SmartLink` already groups posts by the same creator within 24 hours with a shared link or 80% similar captions. Extend it, do not replace it.
 
-- [ ] Run it for every new platform (Facebook, Threads, LinkedIn, Spotify, Apple Podcasts)
-- [ ] Title match for podcasts and video: same episode on Spotify, Apple and YouTube
-- [ ] Optional AI check for close calls only (similarity 60–80%), so most grouping stays free
-- [ ] SmartLink page (`/smartlink`) like the mockup: stats (total posts, groups, duplicates merged), "Group similar posts" switch, filters by creator, topic and platform, grouped card with every source and "Open on …"
-- [ ] "Paste a post link" box: find the creator and the post, add the creator if needed (reuse `AccountFinder`)
-- [ ] Re-run `BackfillSmartLink` for existing posts
-- [ ] Tests: cross-platform group, podcast episode on 3 platforms, no false group across creators
+- [x] Run it for every new platform (Facebook, Threads, LinkedIn, Spotify, Apple Podcasts): every driver stores posts through `AccountSyncer`, which fires `PostsSynced` → `GroupNewPosts`; `SmartLink` itself is platform-agnostic
+- [x] Title match for podcasts and video: same episode on Spotify, Apple and YouTube (when either post is `PostType::Episode`, titles at least 80% similar)
+- [ ] Optional AI check for close calls only (similarity 60–80%), so most grouping stays free. Waits for the Phase 5 OpenAI layer: the hook is `SmartLink::aiSaysSameStory()` (returns false for now), already called for captions 60–80% similar
+- [x] SmartLink page (`/smartlink`) like the mockup: stats (total posts, groups, duplicates merged), "Group similar posts" switch, filters by creator, topic and platform, grouped card with every source and "Open on …"
+- [x] "Paste a post link" box: find the creator and the post, add the creator if needed (reuse `AccountFinder`). Finds a stored post by permalink; a known creator without that post gets a "not synced yet" note; an unknown one goes to the Add page (`/influencers/add?q=<link>`, which runs `InfluencerLookup` / `AccountFinder`)
+- [x] Re-run `BackfillSmartLink` for existing posts: `posts:smartlink` uses the same `SmartLink::group()`, so it applies the new rules. **Run `php artisan posts:smartlink` on production after deploying Phase 4**
+- [x] Tests: cross-platform group, podcast episode on 3 platforms, no false group across creators (`tests/Feature/Feed/SmartLinkTest.php`, with the page and its filters)
 
 ---
 

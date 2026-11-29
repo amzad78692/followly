@@ -2,19 +2,25 @@
 
 namespace App\Feed;
 
+use App\Enums\PostType;
 use App\Models\Post;
 use Illuminate\Support\Str;
 
 /**
- * Groups posts that tell the same story across platforms (Phase 0 rule, no AI): same influencer,
- * a different account, published within 24 hours, and either a shared link or captions at least
- * 80% similar after cleanup. Grouped posts share posts.group_id (the first grouped post's id).
+ * Groups posts that tell the same story across platforms (no AI): same influencer, a different
+ * account, published within 24 hours, and either a shared link, captions at least 80% similar after
+ * cleanup, or (for podcast and video episodes) titles at least 80% similar. Grouped posts share
+ * posts.group_id (the first grouped post's id). Works for every platform: all drivers store posts
+ * through AccountSyncer, which fires PostsSynced for GroupNewPosts.
  */
 class SmartLink
 {
     public const WINDOW_HOURS = 24;
 
     public const SIMILARITY = 80;
+
+    /** Captions this similar are a close call that the AI check may settle (Phase 5). */
+    public const CLOSE_CALL = 60;
 
     /** Long YouTube descriptions would make similar_text() slow; the opening is enough to compare. */
     protected const COMPARE_CHARS = 300;
@@ -58,16 +64,40 @@ class SmartLink
             return true;
         }
 
-        [$x, $y] = [$this->caption($a), $this->caption($b)];
+        // Spotify, Apple and YouTube describe one episode differently, but keep its title.
+        if (($a->type === PostType::Episode || $b->type === PostType::Episode)
+            && $this->similarity($this->clean((string) $a->title), $this->clean((string) $b->title)) >= self::SIMILARITY) {
+            return true;
+        }
 
+        $percent = $this->similarity($this->caption($a), $this->caption($b));
+
+        return $percent >= self::SIMILARITY
+            || ($percent >= self::CLOSE_CALL && $this->aiSaysSameStory($a, $b));
+    }
+
+    /**
+     * Percent similarity of two cleaned texts; 0 when either is too short to say anything.
+     */
+    protected function similarity(string $x, string $y): float
+    {
         // Very short captions ("🔥", "New video!") say too little to call it the same story.
         if (mb_strlen($x) < 10 || mb_strlen($y) < 10) {
-            return false;
+            return 0;
         }
 
         similar_text($x, $y, $percent);
 
-        return $percent >= self::SIMILARITY;
+        return $percent;
+    }
+
+    /**
+     * Hook for the AI check on close calls (captions 60–80% similar).
+     * shortcut: always false until the Phase 5 OpenAI layer exists; then ask it here.
+     */
+    protected function aiSaysSameStory(Post $a, Post $b): bool
+    {
+        return false;
     }
 
     /**
@@ -92,8 +122,12 @@ class SmartLink
      */
     public function caption(Post $post): string
     {
-        $text = Str::lower("{$post->title} {$post->body}");
-        $text = preg_replace(['~https?://\S+~u', '~@\w+~u', '~[^\p{L}\p{N}\s]+~u', '~\s+~u'], ['', '', ' ', ' '], $text);
+        return $this->clean("{$post->title} {$post->body}");
+    }
+
+    protected function clean(string $text): string
+    {
+        $text = preg_replace(['~https?://\S+~u', '~@\w+~u', '~[^\p{L}\p{N}\s]+~u', '~\s+~u'], ['', '', ' ', ' '], Str::lower($text));
 
         return mb_substr(trim($text), 0, self::COMPARE_CHARS);
     }
