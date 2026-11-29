@@ -304,11 +304,20 @@ Creator posts only (Phase 0 decision). No user posts, polls or comments.
 
 ## Phase 12: Navigation, admin, mobile check, tests and launch
 
-- [ ] Sidebar groups with the new pages; mobile bottom bar keeps the 5 main ones
-- [ ] Admin: topics, featured collections and feeds, suggested topics, AI usage, platform status
-- [ ] Watch / mobile API: add Briefing, Radar and new platforms to the existing endpoints (only what the app needs)
-- [ ] Every new page checked at phone width and on desktop, in English and Arabic (RTL)
-- [ ] Feature tests for every page and job; driver tests with recorded responses
-- [ ] Load check: Pulse, Leaderboard and feeds under 300 ms with production-size data
-- [ ] Update `readme.md` and `.env.example`
+- [x] Sidebar groups with the new pages; mobile bottom bar keeps the 5 main ones
+  - Groups: top (My Feed, For You, Watchlist, Radar, Search), Explore, Organize, Insights, then Settings. Phone tab bar: My Feed, For You, Discover, Radar, Collections.
+- [x] Admin: topics, featured collections and feeds, suggested topics, AI usage, platform status
+  - New: Topics, Smart Feeds (Feature puts a feed first in Popular Feeds), AI usage. Existing: Collections, Topic suggestions, AI controls, Platform status widget.
+- [x] Watch / mobile API: add Briefing, Radar and new platforms to the existing endpoints (only what the app needs)
+  - `GET /api/watch/briefing`, `GET /api/watch/radar`; updates already carry any platform value.
+- [x] Every new page checked at phone width and on desktop, in English and Arabic (RTL)
+  - Every page measured for horizontal overflow at 375 px and 1280 px, LTR and RTL: none. Fixed: Leaderboard rows hid creator names on phones.
+  - Not verified: RTL by eye beyond a few screenshots (the browser pane was hidden, so screenshots timed out). There are no Arabic translations; Arabic is the RTL layout only.
+- [x] Feature tests for every page and job; driver tests with recorded responses
+  - Added page smoke tests (`tests/Feature/Pages/Phase3PagesTest.php`); every Phase 3 job and command already had tests. Driver tests use `Http::fake` responses.
+- [x] Load check: Pulse, Leaderboard and feeds under 300 ms with production-size data
+  - Scratch MySQL DB: 5k creators, 15k accounts, 600k posts, 1.2M topic tags, 2k users, 3k Smart Feeds. Server time with opcache, after warm-up: Pulse ~100 ms, Leaderboard ~120 ms, /feeds ~50 ms, /f/{token} ~160 ms, My Feed ~200 ms.
+  - Pulse cold (filtered, not yet cached) is still 2–3 s for 30 days; `pulse:warm` keeps the unfiltered ranges cached. For You is ~400 ms (main query 1.6 s → 0.2 s). Community topic counts are cached 10 minutes.
+- [x] Update `readme.md` and `.env.example`
 - [ ] Deploy: migrations, queue workers, scheduler entries for AI and ranking jobs
+  - Checklist in `readme.md` ("Deploy checklist (Phase 3)"). Left for the deploy.

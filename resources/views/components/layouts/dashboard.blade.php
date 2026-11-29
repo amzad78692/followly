@@ -34,21 +34,31 @@
             <flux:sidebar.item icon="home" :href="$links['feed']" :current="$onFeed && ! request('watchlist') && ! request('collection')" wire:navigate>My Feed</flux:sidebar.item>
             <flux:sidebar.item icon="heart" :href="route('for-you')" :current="request()->routeIs('for-you')" wire:navigate>For You</flux:sidebar.item>
             <flux:sidebar.item icon="star" :href="$links['watchlist']" :current="request()->routeIs('watchlist')" :badge="$watchCount ?: null" badge:variant="solid" badge:class="rounded-full! bg-accent! px-2!" wire:navigate>Watchlist</flux:sidebar.item>
-            <flux:sidebar.item icon="link" :href="route('smartlink')" :current="request()->routeIs('smartlink')" wire:navigate>SmartLink</flux:sidebar.item>
-            <flux:sidebar.item icon="sparkles" :href="route('intelligence')" :current="request()->routeIs('intelligence')" wire:navigate>AI Intelligence</flux:sidebar.item>
-            <flux:sidebar.item icon="folder" :href="$links['collections']" :current="request()->routeIs('collections.*')" wire:navigate>Collections</flux:sidebar.item>
-            <flux:sidebar.item icon="rss" :href="route('feeds.index')" :current="request()->routeIs('feeds.*')" wire:navigate>Smart Feeds</flux:sidebar.item>
-            <flux:sidebar.item icon="magnifying-glass" :href="$links['search']" :current="request()->routeIs('search')" wire:navigate>Search</flux:sidebar.item>
             <livewire:notification-count variant="sidebar" :href="$links['alerts']" :current="request()->routeIs('radar')" />
-            <flux:sidebar.item icon="clock" :href="$links['timeline']" :current="request()->routeIs('timeline')" wire:navigate>Timeline</flux:sidebar.item>
-            <flux:sidebar.item icon="globe-alt" :href="$links['discover']" :current="request()->routeIs('discover')" wire:navigate>Discover</flux:sidebar.item>
-            <flux:sidebar.item icon="user-group" :href="route('community')" :current="request()->routeIs('community*')" wire:navigate>Community</flux:sidebar.item>
-            <flux:sidebar.item icon="bolt" :href="route('pulse')" :current="request()->routeIs('pulse')" wire:navigate>Pulse</flux:sidebar.item>
-            <flux:sidebar.item icon="trophy" :href="route('leaderboard')" :current="request()->routeIs('leaderboard')" wire:navigate>Leaderboard</flux:sidebar.item>
-            <flux:sidebar.item icon="calendar-days" :href="route('calendar')" :current="request()->routeIs('calendar')" wire:navigate>Calendar</flux:sidebar.item>
-            <flux:sidebar.item icon="scale" :href="route('compare')" :current="request()->routeIs('compare')" wire:navigate>Compare</flux:sidebar.item>
-            <flux:sidebar.item icon="chart-bar" :href="$links['analytics']" :current="request()->routeIs('analytics')" wire:navigate>Analytics</flux:sidebar.item>
-            <flux:sidebar.item icon="cog-6-tooth" :href="$links['settings']" :current="request()->routeIs('settings')" wire:navigate>Settings</flux:sidebar.item>
+            <flux:sidebar.item icon="magnifying-glass" :href="$links['search']" :current="request()->routeIs('search')" wire:navigate>Search</flux:sidebar.item>
+
+            <flux:sidebar.group heading="Explore" class="mt-3">
+                <flux:sidebar.item icon="globe-alt" :href="$links['discover']" :current="request()->routeIs('discover')" wire:navigate>Discover</flux:sidebar.item>
+                <flux:sidebar.item icon="user-group" :href="route('community')" :current="request()->routeIs('community*')" wire:navigate>Community</flux:sidebar.item>
+                <flux:sidebar.item icon="bolt" :href="route('pulse')" :current="request()->routeIs('pulse')" wire:navigate>Pulse</flux:sidebar.item>
+                <flux:sidebar.item icon="trophy" :href="route('leaderboard')" :current="request()->routeIs('leaderboard')" wire:navigate>Leaderboard</flux:sidebar.item>
+            </flux:sidebar.group>
+
+            <flux:sidebar.group heading="Organize" class="mt-3">
+                <flux:sidebar.item icon="folder" :href="$links['collections']" :current="request()->routeIs('collections.*')" wire:navigate>Collections</flux:sidebar.item>
+                <flux:sidebar.item icon="rss" :href="route('feeds.index')" :current="request()->routeIs('feeds.*')" wire:navigate>Smart Feeds</flux:sidebar.item>
+                <flux:sidebar.item icon="link" :href="route('smartlink')" :current="request()->routeIs('smartlink')" wire:navigate>SmartLink</flux:sidebar.item>
+                <flux:sidebar.item icon="calendar-days" :href="route('calendar')" :current="request()->routeIs('calendar')" wire:navigate>Calendar</flux:sidebar.item>
+                <flux:sidebar.item icon="clock" :href="$links['timeline']" :current="request()->routeIs('timeline')" wire:navigate>Timeline</flux:sidebar.item>
+            </flux:sidebar.group>
+
+            <flux:sidebar.group heading="Insights" class="mt-3">
+                <flux:sidebar.item icon="sparkles" :href="route('intelligence')" :current="request()->routeIs('intelligence')" wire:navigate>AI Intelligence</flux:sidebar.item>
+                <flux:sidebar.item icon="scale" :href="route('compare')" :current="request()->routeIs('compare')" wire:navigate>Compare</flux:sidebar.item>
+                <flux:sidebar.item icon="chart-bar" :href="$links['analytics']" :current="request()->routeIs('analytics')" wire:navigate>Analytics</flux:sidebar.item>
+            </flux:sidebar.group>
+
+            <flux:sidebar.item icon="cog-6-tooth" :href="$links['settings']" :current="request()->routeIs('settings')" class="mt-3" wire:navigate>Settings</flux:sidebar.item>
         </flux:sidebar.nav>
 
         <section aria-labelledby="sidebar-collections" class="mt-2">
@@ -108,10 +118,31 @@
             </flux:dropdown>
         </header>
 
-        <div class="px-4 py-6 lg:px-8">
+        {{-- Bottom padding on phones keeps the last content above the tab bar. --}}
+        <div class="px-4 pt-6 pb-24 lg:px-8 lg:pb-6">
             {{ $slot }}
         </div>
     </flux:main>
+
+    {{-- Phone tab bar: the five main pages; everything else is in the sidebar menu. --}}
+    @php
+        $tabs = [
+            ['My Feed', 'home', $links['feed'], $onFeed],
+            ['For You', 'heart', route('for-you'), request()->routeIs('for-you')],
+            ['Discover', 'globe-alt', $links['discover'], request()->routeIs('discover')],
+            ['Radar', 'signal', $links['alerts'], request()->routeIs('radar')],
+            ['Collections', 'folder', $links['collections'], request()->routeIs('collections.*')],
+        ];
+    @endphp
+    <nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-zinc-200/60 bg-zinc-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main">
+        @foreach ($tabs as [$label, $icon, $href, $current])
+            <a href="{{ $href }}" wire:navigate @if ($current) aria-current="page" @endif
+                @class(['flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', 'text-accent' => $current, 'text-zinc-500 hover:text-zinc-800' => ! $current])>
+                <flux:icon :icon="$icon" :variant="$current ? 'solid' : 'outline'" class="size-5" />
+                {{ $label }}
+            </a>
+        @endforeach
+    </nav>
 
     <x-player-modal />
 

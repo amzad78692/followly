@@ -160,8 +160,8 @@ new #[Layout('components.layouts.dashboard')] #[Title('Creator Leaderboard')] cl
         @if ($tab === 'creators')
             @forelse ($this->creators as $influencer)
                 @php($rank = $influencer->rank)
-                <a href="{{ route('influencers.show', $influencer) }}" wire:navigate class="flex items-center gap-4 px-4 py-3 hover:bg-zinc-50" wire:key="creator-{{ $influencer->id }}">
-                    <span @class(['w-8 text-center font-display text-lg font-bold', 'text-accent' => $loop->iteration <= 3, 'text-zinc-400' => $loop->iteration > 3])>{{ $loop->iteration }}</span>
+                <a href="{{ route('influencers.show', $influencer) }}" wire:navigate class="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50 sm:gap-4" wire:key="creator-{{ $influencer->id }}">
+                    <span @class(['w-6 shrink-0 text-center sm:w-8 font-display text-lg font-bold', 'text-accent' => $loop->iteration <= 3, 'text-zinc-400' => $loop->iteration > 3])>{{ $loop->iteration }}</span>
                     <flux:avatar circle :src="image_url($influencer->avatar, 64, 64)" :alt="$influencer->name" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold text-zinc-900">{{ $influencer->name }}</p>
@@ -170,16 +170,17 @@ new #[Layout('components.layouts.dashboard')] #[Title('Creator Leaderboard')] cl
                             @if ($influencer->category) · {{ $influencer->category->name }} @endif
                         </p>
                     </div>
-                    <div class="hidden w-24 text-right sm:block">
+                    {{-- Phones show only the column the list is sorted by. --}}
+                    <div @class(['w-20 shrink-0 text-right sm:block sm:w-24', 'hidden' => $sort !== 'followers'])>
                         <p class="text-sm font-semibold text-zinc-900">{{ $rank->followers === null ? '—' : Number::abbreviate($rank->followers, maxPrecision: 1) }}</p>
                         <p class="text-xs text-zinc-400">followers</p>
                     </div>
-                    <div class="w-24 text-right">
+                    <div @class(['w-20 shrink-0 text-right sm:block sm:w-24', 'hidden' => $sort !== 'engagement'])>
                         <p class="text-sm font-semibold text-zinc-900">{{ $rank->engagement_rate === null ? '—' : number_format($rank->engagement_rate, 2).'%' }}</p>
                         <p class="text-xs text-zinc-400">engagement</p>
                     </div>
                     @php($growth = $sort === 'growth30' ? $rank->growth_30d : $rank->growth_7d)
-                    <div class="w-20 text-right">
+                    <div @class(['w-16 shrink-0 text-right sm:block sm:w-20', 'hidden' => ! str_starts_with($sort, 'growth')])>
                         <p @class(['text-sm font-semibold', 'text-emerald-600' => $growth > 0, 'text-red-600' => $growth < 0, 'text-zinc-900' => ! $growth])>{{ $growth === null ? '—' : ($growth > 0 ? '+' : '').number_format($growth, 1).'%' }}</p>
                         <p class="text-xs text-zinc-400">{{ $sort === 'growth30' ? '30 days' : '7 days' }}</p>
                     </div>
