@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "followly-load",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DB_DATABASE=followly_load&& set APP_URL=http://127.0.0.1:8010&& set SESSION_COOKIE=followly_load_session&& cd public&& php -S 127.0.0.1:8010 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"],
+      "port": 8010
+    }
+  ]
+}
