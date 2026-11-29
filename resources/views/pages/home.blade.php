@@ -273,7 +273,7 @@ new class extends Component {
                 <h2 class="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl">Discover Trending Influencers</h2>
                 <p class="mt-3 text-base text-zinc-500">Discover trending creators around the world, curated across every platform.</p>
             </div>
-            <a href="{{ route('explore') }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">See All <flux:icon.arrow-right variant="micro" class="size-4" /></a>
+            <a href="{{ route('discover') }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">See All <flux:icon.arrow-right variant="micro" class="size-4" /></a>
         </div>
 
         <div class="mt-6 flex flex-wrap gap-2">

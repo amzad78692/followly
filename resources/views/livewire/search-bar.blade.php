@@ -88,7 +88,7 @@ new class extends Component {
             @if ($results['categories']->isNotEmpty())
                 <p class="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Categories</p>
                 @foreach ($results['categories'] as $category)
-                    <a href="{{ route('explore', ['tab' => 'category', 'category' => $category->slug]) }}" wire:navigate wire:key="search-category-{{ $category->id }}" class="flex items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-50">
+                    <a href="{{ route('discover', ['category' => $category->slug]) }}" wire:navigate wire:key="search-category-{{ $category->id }}" class="flex items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-50">
                         <span class="flex size-8 items-center justify-center rounded-lg bg-zinc-100">{{ $category->meta['emoji'] ?? '🏷️' }}</span>
                         <span class="flex-1 font-medium text-zinc-900">{{ $category->name }}</span>
                         <span class="text-xs text-zinc-500">{{ $category->influencers_count }}</span>
@@ -99,7 +99,7 @@ new class extends Component {
             @if ($results['countries']->isNotEmpty())
                 <p class="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Countries</p>
                 @foreach ($results['countries'] as $country)
-                    <a href="{{ route('explore', ['tab' => 'country', 'country' => $country->iso2]) }}" wire:navigate wire:key="search-country-{{ $country->id }}" class="flex items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-50">
+                    <a href="{{ route('discover', ['country' => $country->iso2]) }}" wire:navigate wire:key="search-country-{{ $country->id }}" class="flex items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-50">
                         <span class="flex size-8 items-center justify-center rounded-lg bg-zinc-100"><flux:icon.globe-alt class="size-4 text-zinc-500" /></span>
                         <span class="flex-1 font-medium text-zinc-900">{{ $country->name }}</span>
                         <span class="text-xs text-zinc-500">{{ $country->influencers_count }}</span>

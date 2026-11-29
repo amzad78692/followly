@@ -42,11 +42,11 @@ it('shows posts in the search bar dropdown and on the search page tabs', functio
     Volt::test('search')->set('q', 'console')->set('tab', 'influencers')->assertDontSee('Unboxing the new console');
 });
 
-it('lists fast-growing creators under Rising This Week on Explore', function () {
+it('lists fast-growing creators under Rising This Week on Discover', function () {
     AccountSnapshot::create(['influencer_account_id' => $this->account->id, 'followers' => 1000, 'captured_on' => today()->subDays(5)]);
     AccountSnapshot::create(['influencer_account_id' => $this->account->id, 'followers' => 1500, 'captured_on' => today()]);
 
-    expect(Volt::test('explore')->instance()->sections['Rising This Week']->pluck('id')->all())->toBe([$this->influencer->id]);
+    expect(Volt::test('discover')->call('setTab', 'trending')->instance()->sections['Rising This Week']->pluck('id')->all())->toBe([$this->influencer->id]);
 });
 
 it('shows the analytics tab for an influencer with no snapshots or posts', function () {

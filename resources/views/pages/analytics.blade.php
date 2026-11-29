@@ -89,7 +89,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Creator Analytics')] clas
         <div class="card px-6 py-16 text-center">
             <flux:heading size="lg">No creators yet</flux:heading>
             <flux:text class="mt-1">Follow some influencers to see their analytics here.</flux:text>
-            <flux:button variant="primary" class="mt-4" :href="route('explore')" wire:navigate>Discover creators</flux:button>
+            <flux:button variant="primary" class="mt-4" :href="route('discover')" wire:navigate>Discover creators</flux:button>
         </div>
     @elseif ($tab === 'top')
         @php

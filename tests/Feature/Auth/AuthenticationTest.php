@@ -16,7 +16,7 @@ it('renders the auth pages for guests', function (string $uri) {
 
 it('redirects guests from dashboard pages to login', function (string $uri) {
     $this->get($uri)->assertRedirect(route('login'));
-})->with(['/dashboard', '/explore', '/influencers', '/influencers/add']);
+})->with(['/dashboard', '/discover', '/for-you', '/influencers', '/influencers/add']);
 
 it('sends logged-in users from the landing page to the dashboard', function () {
     $this->actingAs(User::factory()->create())
@@ -39,7 +39,7 @@ it('registers a new user', function () {
         ->set('terms', true)
         ->call('register')
         ->assertHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('for-you', absolute: false));
 
     $this->assertAuthenticated();
     expect(User::where('email', 'test@example.com')->exists())->toBeTrue();

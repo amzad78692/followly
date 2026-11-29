@@ -13,7 +13,10 @@ Volt::route('/', 'home')->middleware('guest')->name('home');
 Route::middleware('auth')->group(function () {
     Volt::route('dashboard', 'dashboard')->name('dashboard');
     Route::redirect('feed', 'dashboard', 301);
-    Volt::route('explore', 'explore')->name('explore');
+    Volt::route('discover', 'discover')->name('discover');
+    // Explore became Discover; old links keep their tab/category/country query.
+    Route::get('explore', fn () => redirect()->route('discover', request()->query(), 301))->name('explore');
+    Volt::route('for-you', 'for-you')->name('for-you');
     Volt::route('search', 'search')->name('search');
     Volt::route('timeline', 'timeline')->name('timeline');
     Volt::route('notifications', 'notifications.index')->name('notifications');

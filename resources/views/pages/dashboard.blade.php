@@ -244,7 +244,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Feed')] class extends 
                             <flux:icon.inbox class="mx-auto size-10 text-zinc-300" />
                             <flux:heading class="mt-3">You don't follow anyone yet</flux:heading>
                             <flux:text class="mt-1">Follow creators and their posts from every platform show up here.</flux:text>
-                            <flux:button variant="primary" size="sm" class="mt-4" :href="route('explore')" wire:navigate>Explore creators</flux:button>
+                            <flux:button variant="primary" size="sm" class="mt-4" :href="route('discover')" wire:navigate>Explore creators</flux:button>
                         @elseif (! $everything || $platform !== 'all')
                             <flux:icon.inbox class="mx-auto size-10 text-zinc-300" />
                             <flux:heading class="mt-3">Nothing here yet</flux:heading>

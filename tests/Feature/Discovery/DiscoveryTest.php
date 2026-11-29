@@ -111,11 +111,11 @@ it('recounts cached follower counts and ranks from the command', function () {
         ->trending_score->toBe(1.0);
 });
 
-it('orders explore trending by the trending score', function () {
+it('orders discover trending by the trending score', function () {
     discoverable('Big But Quiet', ['followers_count' => 500, 'trending_score' => 0], '@quiet');
     discoverable('Rising Star', ['trending_score' => 30], '@rising');
 
-    Volt::test('explore')->assertSeeInOrder(['Rising Star', 'Big But Quiet']);
+    Volt::test('discover')->call('setTab', 'trending')->assertSeeInOrder(['Rising Star', 'Big But Quiet']);
 });
 
 it('recommends from the user\'s top categories, most tracked first', function () {
@@ -140,14 +140,13 @@ it('recommends the most tracked creators to users who follow no one', function (
     expect(Influencer::recommendedFor($this->user)->pluck('name')->all())->toBe(['Big', 'Small']);
 });
 
-it('filters explore by country', function () {
+it('filters discover by country', function () {
     $kuwait = kuwait();
     discoverable('Kuwaiti Creator', ['country_id' => $kuwait->id], '@kw');
     discoverable('Elsewhere', handle: '@elsewhere');
 
-    Volt::test('explore')
-        ->set('tab', 'country')
-        ->set('country', 'KW')
+    Volt::test('discover')
+        ->call('browseCountry', 'KW')
         ->assertSee('Kuwaiti Creator')
         ->assertDontSee('Elsewhere');
 });

@@ -137,7 +137,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Influencers')] class e
                         <flux:heading class="mt-3">You're not tracking anyone yet</flux:heading>
                         <flux:text class="mt-1">Find creators on Explore or add one from a link.</flux:text>
                         <div class="mt-4 flex justify-center gap-2">
-                            <flux:button size="sm" :href="route('explore')" wire:navigate>Explore</flux:button>
+                            <flux:button size="sm" :href="route('discover')" wire:navigate>Explore</flux:button>
                             <flux:button size="sm" variant="primary" :href="route('influencers.create')" wire:navigate>Add Influencer</flux:button>
                         </div>
                     @endif

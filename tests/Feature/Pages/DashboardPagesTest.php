@@ -33,7 +33,7 @@ it('renders every dashboard page with the demo data', function (string $uri) {
     $this->seed(DemoSeeder::class);
 
     $this->get($uri)->assertOk();
-})->with(['/dashboard', '/explore', '/explore?tab=category', '/explore?tab=country', '/explore?tab=language', '/explore?tab=recommended', '/influencers', '/influencers/add', '/influencers/mrbeast', '/influencers/mrbeast?tab=about', '/influencers/mrbeast?tab=related']);
+})->with(['/dashboard', '/discover', '/discover?tab=topics', '/discover?tab=trending', '/discover?q=tech', '/for-you', '/for-you?filter=topics&view=grid', '/influencers', '/influencers/add', '/influencers/mrbeast', '/influencers/mrbeast?tab=about', '/influencers/mrbeast?tab=related']);
 
 it('returns 404 for an unknown profile', function () {
     $this->get('/influencers/nobody-here')->assertNotFound();
@@ -73,27 +73,28 @@ it('loads more feed posts', function () {
         ->and($component->get('hasMore'))->toBeFalse();
 });
 
-it('follows and unfollows from explore', function () {
+it('follows and unfollows from discover', function () {
     $influencer = creator('Explorer');
 
-    Volt::test('explore')
+    Volt::test('discover')
+        ->call('setTab', 'trending')
         ->assertSee('Explorer')
         ->call('toggle', $influencer->id);
 
     expect($this->user->isFollowing($influencer))->toBeTrue()
         ->and($influencer->fresh()->followers_count)->toBe(1);
 
-    Volt::test('explore')->call('toggle', $influencer->id);
+    Volt::test('discover')->call('toggle', $influencer->id);
 
     expect($this->user->isFollowing($influencer))->toBeFalse();
 });
 
-it('filters explore by category', function () {
+it('filters discover by category', function () {
     $tech = Taxonomy::create(['type' => 'category', 'name' => 'Technology', 'slug' => 'technology']);
     creator('Tech Person', attributes: ['category_id' => $tech->id]);
     creator('Sports Person');
 
-    Volt::test('explore')
+    Volt::test('discover')
         ->call('browse', 'technology')
         ->assertSee('Tech Person')
         ->assertDontSee('Sports Person');
@@ -107,8 +108,8 @@ it('recommends unfollowed creators in the user\'s categories', function () {
     creator('Other Tech', attributes: ['category_id' => $tech->id]);
     creator('Sports Star', attributes: ['category_id' => $sports->id]);
 
-    Volt::test('explore')
-        ->call('setTab', 'recommended')
+    Volt::test('discover')
+        ->call('setTab', 'suggested')
         ->assertSee('Other Tech')
         ->assertDontSee('Sports Star')
         ->assertDontSee('Followed Tech');

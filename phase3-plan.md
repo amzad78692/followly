@@ -181,21 +181,21 @@ One migration batch for Phases 4 to 11.
 
 ### Personalized (`/for-you`)
 
-- [ ] Onboarding: pick topics and a few creators after sign-up
-- [ ] Smart Feed: extend `SmartFeed` scoring with topic match, content mix (followed vs. discovery) and freshness setting; filters All / Following / Recommended / Topics; list and grid view
-- [ ] "Your Personalized Profile" match % = share of recent feed posts that match the user's interests
-- [ ] Recommendations: creators who share topics with the user's followed creators and are followed by similar users; hide already followed
-- [ ] Keyword Alerts panel (links to Radar)
-- [ ] Topic Preferences: follow / unfollow topics, add topic
-- [ ] Recommendation Controls: content mix, freshness, post types, saved to `user_preferences`
+- [x] Onboarding: pick topics and a few creators after sign-up
+- [x] Smart Feed: extend `SmartFeed` scoring with topic match, content mix (followed vs. discovery) and freshness setting; filters All / Following / Recommended / Topics; list and grid view
+- [x] "Your Personalized Profile" match % = share of recent feed posts that match the user's interests
+- [x] Recommendations: creators who share topics with the user's followed creators and are followed by similar users; hide already followed
+- [x] Keyword Alerts panel (links to Radar)
+- [x] Topic Preferences: follow / unfollow topics, add topic
+- [x] Recommendation Controls: content mix, freshness, post types, saved to `user_preferences`
 
 ### Followly Discover (`/discover`, replaces `/explore`)
 
-- [ ] Search creators, topics and interests (reuse `GlobalSearch`)
-- [ ] Tabs: Suggested Creators (from recommendations), Popular Topics, Trending Now
-- [ ] Follow from the card
-- [ ] Redirect `/explore` to `/discover`
-- [ ] Tests: recommendations exclude followed creators, preferences change the feed order
+- [x] Search creators, topics and interests (reuse `GlobalSearch`)
+- [x] Tabs: Suggested Creators (from recommendations), Popular Topics, Trending Now
+- [x] Follow from the card
+- [x] Redirect `/explore` to `/discover`
+- [x] Tests: recommendations exclude followed creators, preferences change the feed order
 
 ---
 

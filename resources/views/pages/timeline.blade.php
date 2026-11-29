@@ -106,7 +106,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Timeline')] class extends
             <flux:icon.clock class="mx-auto size-10 text-zinc-300" />
             <flux:heading size="lg" class="mt-3">Follow an influencer to see their timeline</flux:heading>
             <flux:text class="mt-1">Their posts from every platform appear here, in order.</flux:text>
-            <flux:button variant="primary" class="mt-4" :href="route('explore')" wire:navigate>Discover influencers</flux:button>
+            <flux:button variant="primary" class="mt-4" :href="route('discover')" wire:navigate>Discover influencers</flux:button>
         </div>
     @else
         {{-- Profile card --}}

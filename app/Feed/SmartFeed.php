@@ -65,6 +65,84 @@ class SmartFeed
             ->orderByDesc('posts.id');
     }
 
+    /** For You: a post in one of the user's topics moves this much later, by freshness setting. */
+    public const TOPIC_BOOST_HOURS = ['latest' => 6, 'relevant' => 48];
+
+    /** For You: content mix "followed" lifts followed creators' posts, "discovery" the others. */
+    public const MIX_BOOST_HOURS = 24;
+
+    public const FILTERS = ['all', 'following', 'recommended', 'topics'];
+
+    /**
+     * The For You feed: posts from followed accounts plus posts in the user's followed topics,
+     * scored by publish time, topic match and content mix from users.user_preferences.
+     * Filters: all, following (tracked accounts only), recommended (untracked accounts in the
+     * user's topics), topics (posts in the user's topics, or in $topicId only).
+     */
+    public function personalized(User $user, string $filter = 'all', ?int $topicId = null): Builder
+    {
+        $prefs = $user->user_preferences ?? [];
+        $topicIds = $user->followedTopics()->pluck('topics.id')->map(fn ($id) => (int) $id);
+
+        $followedSql = sprintf(
+            'select follow_accounts.influencer_account_id from follow_accounts join follows on follows.id = follow_accounts.follow_id where follows.user_id = %d',
+            $user->id,
+        );
+        $inTopicsSql = fn ($ids) => 'select post_id from post_topic where topic_id in ('.$ids->implode(',').')';
+
+        $followed = fn (Builder $q) => $q->whereRaw("posts.influencer_account_id in ({$followedSql})");
+        $inTopics = fn (Builder $q, $ids) => $ids->isEmpty() ? $q->whereRaw('1 = 0') : $q->whereRaw("posts.id in ({$inTopicsSql($ids)})");
+
+        $base = fn () => Post::query()
+            ->visible()
+            ->where(fn (Builder $q) => match ($filter) {
+                'following' => $followed($q),
+                'recommended' => $inTopics($q->whereRaw("posts.influencer_account_id not in ({$followedSql})"), $topicIds),
+                'topics' => $inTopics($q, $topicId ? collect([$topicId]) : $topicIds),
+                default => $q->where($followed)->orWhere(fn (Builder $q) => $inTopics($q, $topicIds)),
+            })
+            ->when($prefs['post_types'] ?? [], fn (Builder $q, $types) => $q->whereIn('posts.type', $types))
+            ->when($prefs['platforms'] ?? [], fn (Builder $q, $platforms) => $q->whereIn('posts.platform', $platforms));
+
+        $topicBoost = $topicIds->isEmpty() ? '0' : sprintf(
+            'case when posts.id in (%s) then %d else 0 end',
+            $inTopicsSql($topicIds),
+            (self::TOPIC_BOOST_HOURS[$prefs['freshness'] ?? 'relevant'] ?? self::TOPIC_BOOST_HOURS['relevant']) * 3600,
+        );
+
+        $mixBoost = match ($prefs['content_mix'] ?? 'balanced') {
+            'followed' => sprintf('case when posts.influencer_account_id in (%s) then %d else 0 end', $followedSql, self::MIX_BOOST_HOURS * 3600),
+            'discovery' => sprintf('case when posts.influencer_account_id in (%s) then 0 else %d end', $followedSql, self::MIX_BOOST_HOURS * 3600),
+            default => '0',
+        };
+
+        return $base()
+            ->where(fn (Builder $q) => $q
+                ->whereNull('posts.group_id')
+                ->orWhereIn('posts.id', $base()->whereNotNull('group_id')->groupBy('group_id')->selectRaw('min(id)')))
+            ->select('posts.*')
+            ->selectRaw("{$this->epoch('posts.published_at')} + {$topicBoost} + {$mixBoost} as score")
+            ->orderByDesc('score')
+            ->orderByDesc('posts.id');
+    }
+
+    /**
+     * Share (0-100) of the user's recent followed posts that are in one of their topics.
+     */
+    public function matchPercent(User $user, int $sample = 100): int
+    {
+        $topicIds = $user->followedTopics()->pluck('topics.id');
+        $postIds = Post::query()->feedFor($user)->limit($sample)->pluck('id');
+
+        if ($topicIds->isEmpty() || $postIds->isEmpty()) {
+            return 0;
+        }
+
+        $matching = DB::table('post_topic')->whereIn('post_id', $postIds)->whereIn('topic_id', $topicIds)->distinct()->count('post_id');
+
+        return (int) round($matching / $postIds->count() * 100);
+    }
+
     protected function engagement(string $table): string
     {
         return collect(['likes', 'comments'])
