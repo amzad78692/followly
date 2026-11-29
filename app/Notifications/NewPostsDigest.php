@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\DigestFrequency;
 use App\Enums\Platform;
+use App\Models\AiBriefing;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\DatabaseNotification;
@@ -22,7 +23,7 @@ class NewPostsDigest extends Notification implements ShouldQueue
     /**
      * @param  Collection<int, DatabaseNotification>  $items  newest first
      */
-    public function __construct(public DigestFrequency $frequency, public Collection $items, public int $total) {}
+    public function __construct(public DigestFrequency $frequency, public Collection $items, public int $total, public ?AiBriefing $briefing = null) {}
 
     public function via(object $notifiable): array
     {
@@ -34,9 +35,24 @@ class NewPostsDigest extends Notification implements ShouldQueue
         $period = $this->frequency === DigestFrequency::Daily ? 'today' : 'this week';
 
         $message = (new MailMessage)
-            ->subject($this->posts().' new '.Str::plural('post', $this->posts()).' from creators you follow')
-            ->greeting("Hi {$notifiable->name},")
-            ->line("Here's what the creators you follow posted {$period}:");
+            ->subject($this->items->isEmpty() && $this->briefing
+                ? 'Your Daily Briefing: '.$this->briefing->content['headline']
+                : $this->posts().' new '.Str::plural('post', $this->posts()).' from creators you follow')
+            ->greeting("Hi {$notifiable->name},");
+
+        if ($this->briefing) {
+            $message->line('**Your AI Daily Briefing: '.e($this->briefing->content['headline']).'**');
+
+            foreach ($this->briefing->content['sections'] as $section) {
+                $message->line('**'.e($section['topic']).'**: '.e($section['summary']));
+            }
+
+            $message->line('Read it with links to every post on [AI Intelligence]('.route('intelligence').').');
+        }
+
+        if ($this->items->isNotEmpty()) {
+            $message->line("Here's what the creators you follow posted {$period}:");
+        }
 
         foreach ($this->items as $item) {
             $message->line('**'.e($item->data['influencer_name']).'** on '.Platform::from($item->data['platform'])->label().': '.e(self::summary($item->data)));

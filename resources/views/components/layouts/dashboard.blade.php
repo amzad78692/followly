@@ -35,6 +35,7 @@
             <flux:sidebar.item icon="heart" :href="route('for-you')" :current="request()->routeIs('for-you')" wire:navigate>For You</flux:sidebar.item>
             <flux:sidebar.item icon="star" :href="$links['watchlist']" :current="request()->routeIs('watchlist')" :badge="$watchCount ?: null" badge:variant="solid" badge:class="rounded-full! bg-accent! px-2!" wire:navigate>Watchlist</flux:sidebar.item>
             <flux:sidebar.item icon="link" :href="route('smartlink')" :current="request()->routeIs('smartlink')" wire:navigate>SmartLink</flux:sidebar.item>
+            <flux:sidebar.item icon="sparkles" :href="route('intelligence')" :current="request()->routeIs('intelligence')" wire:navigate>AI Intelligence</flux:sidebar.item>
             <flux:sidebar.item icon="folder" :href="$links['collections']" :current="request()->routeIs('collections.*')" wire:navigate>Collections</flux:sidebar.item>
             <flux:sidebar.item icon="magnifying-glass" :href="$links['search']" :current="request()->routeIs('search')" wire:navigate>Search</flux:sidebar.item>
             <livewire:notification-count variant="sidebar" :href="$links['alerts']" :current="request()->routeIs('alerts')" />

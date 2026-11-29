@@ -31,9 +31,11 @@ class SendDigests extends Command
 
                 $query = $user->unreadNotifications()->whereIn('type', ['new-post', 'keyword-alert'])->where('created_at', '>', $since);
                 $total = $query->count();
+                // The daily digest also carries this morning's AI Daily Briefing.
+                $briefing = $frequency === DigestFrequency::Daily ? $user->aiBriefings()->whereDate('date', today())->first() : null;
 
-                if ($total > 0) {
-                    $user->notify(new NewPostsDigest($frequency, $query->limit(config('notifications.digest.max_items'))->get(), $total));
+                if ($total > 0 || $briefing) {
+                    $user->notify(new NewPostsDigest($frequency, $query->limit(config('notifications.digest.max_items'))->get(), $total, $briefing));
                     $sent++;
                 }
 

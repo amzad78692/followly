@@ -2,14 +2,15 @@
 
 namespace App\Feed;
 
+use App\AI\OpenAI;
 use App\Enums\PostType;
 use App\Models\Post;
 use Illuminate\Support\Str;
 
 /**
- * Groups posts that tell the same story across platforms (no AI): same influencer, a different
+ * Groups posts that tell the same story across platforms: same influencer, a different
  * account, published within 24 hours, and either a shared link, captions at least 80% similar after
- * cleanup, or (for podcast and video episodes) titles at least 80% similar. Grouped posts share
+ * cleanup (60–80% asks the AI), or (for podcast and video episodes) titles at least 80% similar. Grouped posts share
  * posts.group_id (the first grouped post's id). Works for every platform: all drivers store posts
  * through AccountSyncer, which fires PostsSynced for GroupNewPosts.
  */
@@ -24,6 +25,8 @@ class SmartLink
 
     /** Long YouTube descriptions would make similar_text() slow; the opening is enough to compare. */
     protected const COMPARE_CHARS = 300;
+
+    public function __construct(protected OpenAI $ai) {}
 
     /**
      * Put the post in the group of the first matching post. Returns the group id, or null.
@@ -92,12 +95,18 @@ class SmartLink
     }
 
     /**
-     * Hook for the AI check on close calls (captions 60–80% similar).
-     * shortcut: always false until the Phase 5 OpenAI layer exists; then ask it here.
+     * AI check on close calls (captions 60–80% similar), small model. False when AI is off.
      */
     protected function aiSaysSameStory(Post $a, Post $b): bool
     {
-        return false;
+        $answer = $this->ai->json('small',
+            'Two posts by the same creator on different platforms. Answer whether they announce or share the same story, video, episode or news.',
+            json_encode(['a' => Str::limit("{$a->title} {$a->body}", 600), 'b' => Str::limit("{$b->title} {$b->body}", 600)], JSON_UNESCAPED_UNICODE),
+            'same_story',
+            ['type' => 'object', 'additionalProperties' => false, 'required' => ['same'], 'properties' => ['same' => ['type' => 'boolean']]],
+        );
+
+        return (bool) ($answer['same'] ?? false);
     }
 
     /**

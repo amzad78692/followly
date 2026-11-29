@@ -1,7 +1,10 @@
 <?php
 
+use App\AI\OpenAI;
+use App\Jobs\GenerateBriefing;
 use App\Models\AccountSnapshot;
 use App\Models\ApifyRun;
+use App\Models\User;
 use App\Platforms\Apify\ApifyClient;
 use App\Support\RemoteImage;
 use Illuminate\Foundation\Inspiring;
@@ -71,6 +74,24 @@ Schedule::command('images:prune')
 
 Schedule::command('model:prune', ['--model' => [AccountSnapshot::class, ApifyRun::class]])
     ->dailyAt('03:30');
+
+// AI: creator topic weights from tagged posts, then each user's Daily Briefing (see config/services.php openai).
+Schedule::command('topics:weights')
+    ->dailyAt('05:00')
+    ->withoutOverlapping();
+
+Artisan::command('ai:briefings', function (OpenAI $ai) {
+    if (! $ai->available()) {
+        return $this->warn('AI is off (no key, paused or over budget); no briefings.');
+    }
+
+    User::whereHas('follows')->select('id')->chunkById(500, fn ($users) => $users->each(fn (User $user) => GenerateBriefing::dispatch($user->id)));
+    $this->info('Daily Briefings queued.');
+})->purpose('Queue today\'s AI Daily Briefing for every user who follows someone');
+
+Schedule::command('ai:briefings')
+    ->dailyAt('06:00')
+    ->withoutOverlapping();
 
 // Emails to admins about failed jobs and failing syncs, and the daily backup (see config/operations.php).
 Schedule::command('monitor:check')

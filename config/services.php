@@ -71,6 +71,25 @@ return [
     ],
 
     // Spotify Web API, client credentials. Podcast shows and episodes only: artist follower counts were removed in 2026.
+    // OpenAI (App\AI\OpenAI). No key, a reached budget or the admin pause switch turns AI off; the app works without it.
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
+        'timeout_seconds' => (int) env('OPENAI_TIMEOUT_SECONDS', 60),
+        // Small model for tagging posts, larger one for briefings.
+        'models' => [
+            'small' => env('OPENAI_SMALL_MODEL', 'gpt-5-mini'),
+            'large' => env('OPENAI_LARGE_MODEL', 'gpt-5'),
+        ],
+        // USD per million tokens [input, output], for the spend log. Unknown models count as free.
+        'prices' => [
+            env('OPENAI_SMALL_MODEL', 'gpt-5-mini') => [(float) env('OPENAI_SMALL_INPUT_PRICE', 0.25), (float) env('OPENAI_SMALL_OUTPUT_PRICE', 2.00)],
+            env('OPENAI_LARGE_MODEL', 'gpt-5') => [(float) env('OPENAI_LARGE_INPUT_PRICE', 1.25), (float) env('OPENAI_LARGE_OUTPUT_PRICE', 10.00)],
+        ],
+        // Monthly spend in USD; when reached, AI calls stop until next month and admins get an email. 0 for no limit.
+        'monthly_budget_usd' => (float) env('OPENAI_MONTHLY_BUDGET_USD', 0),
+    ],
+
     'spotify' => [
         'client_id' => env('SPOTIFY_CLIENT_ID'),
         'client_secret' => env('SPOTIFY_CLIENT_SECRET'),
