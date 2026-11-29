@@ -17,15 +17,15 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Phase 0: Decisions, API accounts and app reviews
 - [ ] Phase 1: Finish Phase 2 (client item 14)
 - [x] Phase 2: Platform drivers (4 official APIs + LinkedIn and Facebook on Apify)
-- [ ] Phase 3: Database groundwork
-- [ ] Phase 4: SmartLink across all platforms (item 1)
-- [ ] Phase 5: AI layer (topics, summaries) and AI Intelligence page (item 2)
-- [ ] Phase 6: Personalized Experience and Followly Discover (items 3, 12)
-- [ ] Phase 7: Followly Pulse and Creator Leaderboard (items 6, 7)
-- [ ] Phase 8: Community Feeds (item 4)
-- [ ] Phase 9: User profiles, Public Collections and Shareable Smart Feeds (items 5, 13)
-- [ ] Phase 10: Followly Radar and Smart Notifications (items 8, 11)
-- [ ] Phase 11: Creator Activity Calendar and Creator Compare (items 9, 10)
+- [x] Phase 3: Database groundwork
+- [x] Phase 4: SmartLink across all platforms (item 1)
+- [x] Phase 5: AI layer (topics, summaries) and AI Intelligence page (item 2)
+- [x] Phase 6: Personalized Experience and Followly Discover (items 3, 12)
+- [x] Phase 7: Followly Pulse and Creator Leaderboard (items 6, 7)
+- [x] Phase 8: Community Feeds (item 4)
+- [x] Phase 9: User profiles, Public Collections and Shareable Smart Feeds (items 5, 13)
+- [x] Phase 10: Followly Radar and Smart Notifications (items 8, 11)
+- [x] Phase 11: Creator Activity Calendar and Creator Compare (items 9, 10)
 - [ ] Phase 12: Navigation, admin, mobile check, tests and launch
 
 **Build order:** Phase 0 starts on day one, because Meta app reviews take weeks. Phase 1 runs while we wait. Phase 3 must come before Phases 4 to 11. Phase 5 (topics) must come before Phases 6, 7 and 8. Phases 9, 10 and 11 do not depend on each other and can be built in parallel. Drivers in Phase 2 can be added one by one as each review is approved; every feature works with whatever platforms are live.
