@@ -46,6 +46,11 @@ Schedule::command('influencers:rank')
     ->hourly()
     ->withoutOverlapping();
 
+// Nightly leaderboard ranks for /leaderboard (App\Discovery\LeaderboardRanker).
+Schedule::command('influencers:rank --leaderboard')
+    ->dailyAt('03:30')
+    ->withoutOverlapping();
+
 // Email digests of new post notifications (users choose daily or weekly).
 Schedule::command('notifications:digest daily')
     ->dailyAt(config('notifications.digest.time'));

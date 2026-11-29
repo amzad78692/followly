@@ -2,6 +2,7 @@
 
 namespace App\Discovery;
 
+use App\Enums\Platform;
 use App\Models\Influencer;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -68,11 +69,11 @@ class TrendingRanker
     /**
      * Follower growth in percent per influencer id, across all their accounts. Each account is
      * compared between its first and last snapshot in the window, so accounts with only one
-     * snapshot in it (new or not synced lately) are left out.
+     * snapshot in it (new or not synced lately) are left out. $platform limits it to one platform's accounts.
      *
      * @return Collection<int, float>
      */
-    public function growth(int $days): Collection
+    public function growth(int $days, ?Platform $platform = null): Collection
     {
         $bounds = DB::table('account_snapshots')
             ->whereDate('captured_on', '>=', today()->subDays($days))
@@ -88,6 +89,7 @@ class TrendingRanker
             ->join('account_snapshots as last', fn ($join) => $join
                 ->on('last.influencer_account_id', '=', 'accounts.id')
                 ->on('last.captured_on', '=', 'bounds.last_on'))
+            ->when($platform, fn ($q) => $q->where('accounts.platform', $platform->value))
             ->groupBy('accounts.influencer_id')
             ->selectRaw('accounts.influencer_id, sum(first.followers) as start_followers, sum(last.followers) as end_followers')
             ->get()

@@ -1,0 +1,284 @@
+<?php
+
+namespace App\Discovery;
+
+use App\Enums\Platform;
+use App\Enums\PostType;
+use App\Feed\SmartFeed;
+use App\Models\Country;
+use App\Models\Influencer;
+use App\Models\Post;
+use App\Models\Topic;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Numbers for Followly Pulse (/pulse): what creators posted in a time range compared with the range
+ * before it, narrowed by platform, category, country and language. Everything but the live
+ * activity list is cached for CACHE_SECONDS per filter combination.
+ */
+class Pulse
+{
+    public const RANGES = ['24h' => 'Last 24 hours', '7d' => 'Last 7 days', '30d' => 'Last 30 days'];
+
+    public const CACHE_SECONDS = 300;
+
+    public const SPARK_POINTS = 7;
+
+    protected Carbon $from;
+
+    protected Carbon $previousFrom;
+
+    public function __construct(
+        public ?Platform $platform = null,
+        public ?int $categoryId = null,
+        public ?int $countryId = null,
+        public ?string $language = null,
+        public string $range = '24h',
+    ) {
+        $this->range = array_key_exists($range, self::RANGES) ? $range : '24h';
+        $days = ['24h' => 1, '7d' => 7, '30d' => 30][$this->range];
+        $this->from = now()->subDays($days);
+        $this->previousFrom = now()->subDays($days * 2);
+    }
+
+    /**
+     * Visible posts of live creators matching the filters, published from $from (until $to).
+     */
+    public function posts(?Carbon $from = null, ?Carbon $to = null): Builder
+    {
+        return Post::query()
+            ->visible()
+            ->join('influencers', 'influencers.id', '=', 'posts.influencer_id')
+            ->whereNull('influencers.deleted_at')
+            ->when($this->platform, fn (Builder $q, Platform $p) => $q->where('posts.platform', $p->value))
+            ->when($this->categoryId, fn (Builder $q, int $id) => $q->where('influencers.category_id', $id))
+            ->when($this->countryId, fn (Builder $q, int $id) => $q->where('influencers.country_id', $id))
+            ->when($this->language, fn (Builder $q, string $language) => $q->where('influencers.language', $language))
+            ->when($from, fn (Builder $q, Carbon $from) => $q->where('posts.published_at', '>=', $from))
+            ->when($to, fn (Builder $q, Carbon $to) => $q->where('posts.published_at', '<', $to));
+    }
+
+    /**
+     * @return array{posts: int, previous_posts: int, change: ?float, creators: int, previous_creators: int, creators_change: ?float, countries: int}
+     */
+    public function stats(): array
+    {
+        return $this->cached('stats', function () {
+            $current = $this->posts($this->from);
+            $previous = $this->posts($this->previousFrom, $this->from);
+
+            $stats = [
+                'posts' => (clone $current)->count(),
+                'previous_posts' => (clone $previous)->count(),
+                'creators' => (clone $current)->distinct()->count('posts.influencer_id'),
+                'previous_creators' => (clone $previous)->distinct()->count('posts.influencer_id'),
+                'countries' => (clone $current)->whereNotNull('influencers.country_id')->distinct()->count('influencers.country_id'),
+            ];
+
+            return $stats + [
+                'change' => self::change($stats['posts'], $stats['previous_posts']),
+                'creators_change' => self::change($stats['creators'], $stats['previous_creators']),
+            ];
+        });
+    }
+
+    /**
+     * Topics with the most posts in the range, with the previous range's count, % change and
+     * SPARK_POINTS post counts across the range for a sparkline.
+     *
+     * @return Collection<int, array{topic: Topic, posts: int, previous: int, change: ?float, spark: array<int, int>}>
+     */
+    public function topics(int $limit = 8): Collection
+    {
+        return $this->cached("topics:{$limit}", function () use ($limit) {
+            $counts = $this->posts($this->from)
+                ->join('post_topic', 'post_topic.post_id', '=', 'posts.id')
+                ->groupBy('post_topic.topic_id')
+                ->orderByRaw('count(*) desc')
+                ->limit($limit)
+                ->selectRaw('post_topic.topic_id, count(*) as total')
+                ->pluck('total', 'topic_id');
+
+            if ($counts->isEmpty()) {
+                return collect();
+            }
+
+            $previous = $this->posts($this->previousFrom, $this->from)
+                ->join('post_topic', 'post_topic.post_id', '=', 'posts.id')
+                ->whereIn('post_topic.topic_id', $counts->keys())
+                ->groupBy('post_topic.topic_id')
+                ->selectRaw('post_topic.topic_id, count(*) as total')
+                ->pluck('total', 'topic_id');
+
+            // shortcut: buckets in PHP from every matching publish time, move to SQL if topics get very busy.
+            $span = max(1, now()->getTimestamp() - $this->from->getTimestamp());
+            $spark = $this->posts($this->from)
+                ->join('post_topic', 'post_topic.post_id', '=', 'posts.id')
+                ->whereIn('post_topic.topic_id', $counts->keys())
+                ->get(['post_topic.topic_id', 'posts.published_at'])
+                ->groupBy('topic_id')
+                ->map(fn ($rows) => collect(range(0, self::SPARK_POINTS - 1))
+                    ->map(fn ($i) => $rows->filter(fn ($row) => min(self::SPARK_POINTS - 1, intdiv(($row->published_at->getTimestamp() - $this->from->getTimestamp()) * self::SPARK_POINTS, $span)) === $i)->count())
+                    ->all());
+
+            $topics = Topic::whereIn('id', $counts->keys())->get()->keyBy('id');
+
+            return $counts->map(fn ($total, $id) => [
+                'topic' => $topics[$id],
+                'posts' => (int) $total,
+                'previous' => (int) ($previous[$id] ?? 0),
+                'change' => self::change((int) $total, (int) ($previous[$id] ?? 0)),
+                'spark' => $spark[$id] ?? array_fill(0, self::SPARK_POINTS, 0),
+            ])->values();
+        });
+    }
+
+    /**
+     * Posts from the last 24 hours with the most likes + comments compared with their account's
+     * usual (average over the last 30 days), best first. Each post gets a `lift` (times usual).
+     */
+    public function popularPosts(int $limit = 6): Collection
+    {
+        return $this->cached("popular:{$limit}", function () use ($limit) {
+            $engagement = SmartFeed::engagement('posts');
+
+            $usual = DB::table('posts')
+                ->where('published_at', '>=', now()->subDays(30))
+                ->whereNull('hidden_at')
+                ->groupBy('influencer_account_id')
+                ->selectRaw("influencer_account_id as usual_account_id, avg({$engagement}) as usual_engagement");
+
+            return $this->posts(now()->subDay())
+                ->joinSub($usual, 'usual', 'usual.usual_account_id', '=', 'posts.influencer_account_id')
+                ->where('usual.usual_engagement', '>', 0)
+                ->whereRaw("{$engagement} > 0")
+                ->select('posts.*')
+                ->selectRaw("({$engagement}) / usual.usual_engagement as lift")
+                ->orderByDesc('lift')
+                ->orderByDesc('posts.id')
+                ->with(['influencer.media', 'account'])
+                ->limit($limit)
+                ->get();
+        });
+    }
+
+    /**
+     * Creators with the fastest platform follower growth over 7 days (TrendingRanker), with `growth` in %.
+     */
+    public function rising(int $limit = 6): Collection
+    {
+        return $this->cached("rising:{$limit}", function () use ($limit) {
+            $growth = app(TrendingRanker::class)->growth(7, $this->platform)->filter(fn ($percent) => $percent > 0);
+
+            return Influencer::query()
+                ->with(['category', 'country', 'accounts', 'media'])
+                ->whereIn('id', $growth->keys())
+                ->when($this->categoryId, fn (Builder $q, int $id) => $q->where('category_id', $id))
+                ->when($this->countryId, fn (Builder $q, int $id) => $q->where('country_id', $id))
+                ->when($this->language, fn (Builder $q, string $language) => $q->where('language', $language))
+                ->get()
+                ->each(fn (Influencer $influencer) => $influencer->growth = round($growth[$influencer->id], 1))
+                ->sortByDesc('growth')
+                ->take($limit)
+                ->values();
+        });
+    }
+
+    /**
+     * Countries by posts in the range (from the creators' country), with `posts` and `creators` counts.
+     */
+    public function countries(int $limit = 12): Collection
+    {
+        return $this->cached("countries:{$limit}", function () use ($limit) {
+            $rows = $this->posts($this->from)
+                ->whereNotNull('influencers.country_id')
+                ->groupBy('influencers.country_id')
+                ->orderByRaw('count(*) desc')
+                ->limit($limit)
+                ->selectRaw('influencers.country_id, count(*) as posts, count(distinct posts.influencer_id) as creators')
+                ->toBase()
+                ->get();
+
+            $countries = Country::whereIn('id', $rows->pluck('country_id'))->get()->keyBy('id');
+
+            return $rows->map(fn ($row) => [
+                'country' => $countries[$row->country_id],
+                'posts' => (int) $row->posts,
+                'creators' => (int) $row->creators,
+            ]);
+        });
+    }
+
+    /**
+     * The latest synced posts, newest first. Not cached: the page polls it.
+     */
+    public function activity(int $limit = 10): Collection
+    {
+        return $this->posts()
+            ->select('posts.*')
+            ->with(['influencer.media', 'account'])
+            ->orderByDesc('posts.id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * "uploaded a video on YouTube" for an activity line.
+     */
+    public static function action(Post $post): string
+    {
+        $verb = match ($post->type) {
+            PostType::Video => 'uploaded a video',
+            PostType::Image => 'posted a photo',
+            PostType::Carousel => 'posted a carousel',
+            PostType::Episode => 'released an episode',
+            default => 'posted',
+        };
+
+        return "{$verb} on {$post->platform->label()}";
+    }
+
+    /**
+     * Percent change, or null when there is nothing to compare with.
+     */
+    public static function change(int $now, int $before): ?float
+    {
+        return $before === 0 ? null : round(($now - $before) / $before * 100, 1);
+    }
+
+    /**
+     * Flag emoji for an ISO 3166 alpha-2 code ("KW" → 🇰🇼).
+     */
+    public static function flag(?string $iso2): string
+    {
+        $iso2 = strtoupper((string) $iso2);
+
+        return preg_match('/^[A-Z]{2}$/', $iso2)
+            ? mb_chr(0x1F1E6 + ord($iso2[0]) - 65).mb_chr(0x1F1E6 + ord($iso2[1]) - 65)
+            : '🌐';
+    }
+
+    /**
+     * Inline SVG polyline points for a sparkline of $values in a $width × $height box.
+     */
+    public static function sparkline(array $values, int $width = 80, int $height = 24): string
+    {
+        $max = max(1, ...$values);
+        $step = count($values) > 1 ? $width / (count($values) - 1) : 0;
+
+        return collect($values)
+            ->map(fn ($v, $i) => round($i * $step, 1).','.round($height - 2 - ($v / $max) * ($height - 4), 1))
+            ->implode(' ');
+    }
+
+    protected function cached(string $what, \Closure $callback): mixed
+    {
+        $key = 'pulse:'.md5(json_encode([$this->platform?->value, $this->categoryId, $this->countryId, $this->language, $this->range])).":{$what}";
+
+        return Cache::remember($key, self::CACHE_SECONDS, $callback);
+    }
+}

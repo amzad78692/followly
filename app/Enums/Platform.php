@@ -61,6 +61,15 @@ enum Platform: string implements HasColor, HasLabel
     }
 
     /**
+     * Whether the platform reports a follower count. Facebook, LinkedIn, Spotify and Apple Podcasts
+     * drivers store 0, so they stay out of follower rankings and engagement rates.
+     */
+    public function hasFollowerCount(): bool
+    {
+        return in_array($this, [self::YouTube, self::Instagram, self::TikTok, self::X, self::Threads], true);
+    }
+
+    /**
      * Whether a bare username can be tried on this platform when looking a creator up.
      * Podcasts have no usernames, and LinkedIn and Facebook guesses each cost an Apify run.
      */

@@ -143,7 +143,8 @@ class SmartFeed
         return (int) round($matching / $postIds->count() * 100);
     }
 
-    protected function engagement(string $table): string
+    /** SQL for a post's likes + comments, from posts.metrics. */
+    public static function engagement(string $table): string
     {
         return collect(['likes', 'comments'])
             ->map(fn ($metric) => "coalesce(cast(json_extract({$table}.metrics, '$.{$metric}') as decimal(20)), 0)")

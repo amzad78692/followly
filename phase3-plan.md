@@ -203,22 +203,22 @@ One migration batch for Phases 4 to 11.
 
 ### Followly Pulse (`/pulse`)
 
-- [ ] Pulse header: new posts, active creators, change vs. last 24h, countries
-- [ ] Trending Topics: posts per topic now vs. the previous period, % change, small inline SVG sparkline
-- [ ] Popular Posts (last 24 hours): highest engagement compared with each creator's usual
-- [ ] Rising Creators: reuse `TrendingRanker` growth
-- [ ] Real-Time Activity: latest syncs ("@MrBeast uploaded a video on YouTube", 20s ago); Livewire polling, no websockets
-- [ ] Filters: platform, category, country, language, time range
-- [ ] Global Trend Map: interest by country from creators' `country_id` (simple list with flags; map image only if time allows)
-- [ ] Cache Pulse numbers for 5 minutes
+- [x] Pulse header: new posts, active creators, change vs. last 24h, countries
+- [x] Trending Topics: posts per topic now vs. the previous period, % change, small inline SVG sparkline
+- [x] Popular Posts (last 24 hours): highest engagement compared with each creator's usual
+- [x] Rising Creators: reuse `TrendingRanker` growth
+- [x] Real-Time Activity: latest syncs ("@MrBeast uploaded a video on YouTube", 20s ago); Livewire polling, no websockets
+- [x] Filters: platform, category, country, language, time range
+- [x] Global Trend Map: interest by country from creators' `country_id` (simple list with flags; map image only if time allows)
+- [x] Cache Pulse numbers for 5 minutes
 
 ### Creator Leaderboard (`/leaderboard`)
 
-- [ ] Tabs: Top Creators, Top Collections, Top Topics
-- [ ] Filters: Worldwide / country, category, platform
-- [ ] Sort: combined followers, engagement rate, growth (7 / 30 days)
-- [ ] Only verified metrics; platforms without follower counts (Apple Podcasts) are left out of follower rankings
-- [ ] Nightly job writes ranks so the page is one indexed query (extend `RankInfluencers`)
+- [x] Tabs: Top Creators, Top Collections, Top Topics
+- [x] Filters: Worldwide / country, category, platform
+- [x] Sort: combined followers, engagement rate, growth (7 / 30 days)
+- [x] Only verified metrics; platforms without follower counts (Apple Podcasts) are left out of follower rankings
+- [x] Nightly job writes ranks so the page is one indexed query (extend `RankInfluencers`)
 
 ---
 
