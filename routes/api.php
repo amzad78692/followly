@@ -29,6 +29,8 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':watch', 'throttle:wat
         Route::post('updates/{id}/read', 'read');
 
         Route::get('summary', 'summary');
+        Route::get('briefing', 'briefing');
+        Route::get('radar', 'radar');
 
         Route::get('creators', 'creators');
         Route::patch('creators/{influencer}', 'updateCreator');

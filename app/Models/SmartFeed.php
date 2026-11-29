@@ -24,6 +24,7 @@ class SmartFeed extends Model
         'is_public',
         'share_token',
         'followers_count',
+        'featured_at',
     ];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class SmartFeed extends Model
             'rules' => 'array',
             'is_public' => 'boolean',
             'followers_count' => 'integer',
+            'featured_at' => 'datetime',
         ];
     }
 

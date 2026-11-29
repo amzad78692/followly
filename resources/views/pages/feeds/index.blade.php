@@ -44,6 +44,7 @@ new #[Layout('components.layouts.dashboard'), Title('Smart Feeds')] class extend
     {
         // shortcut: top 24 only, add pagination when there are many public feeds.
         return SmartFeed::where('is_public', true)->with('user:id,name,username')
+            ->orderByRaw('featured_at is null')->orderByDesc('featured_at')
             ->orderByDesc('followers_count')->latest()->limit(24)->get();
     }
 
@@ -248,6 +249,8 @@ new #[Layout('components.layouts.dashboard'), Title('Smart Feeds')] class extend
     </div>
 
     <flux:modal wire:model.self="showForm" class="w-full max-w-lg">
+        {{-- Only rendered while open: the creator and topic pickers are dozens of checkboxes. --}}
+        @if ($showForm)
         <form wire:submit="save" class="space-y-4">
             <flux:heading size="lg">{{ $editingId ? 'Edit feed' : 'Create feed' }}</flux:heading>
             <flux:input wire:model="name" label="Name" maxlength="60" required />
@@ -289,5 +292,6 @@ new #[Layout('components.layouts.dashboard'), Title('Smart Feeds')] class extend
                 <flux:button type="submit" variant="primary">Save</flux:button>
             </div>
         </form>
+        @endif
     </flux:modal>
 </div>

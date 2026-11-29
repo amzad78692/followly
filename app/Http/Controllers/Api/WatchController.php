@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DeviceToken;
 use App\Models\Follow;
 use App\Models\Influencer;
+use App\Models\Post;
 use App\Models\Taxonomy;
 use App\Models\User;
 use App\Watch\DailySummary;
@@ -66,17 +67,46 @@ class WatchController extends Controller
 
     public function updates(Request $request): array
     {
-        $page = $request->user()->notifications()
-            ->where('type', 'new-post')
-            ->reorder()
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->cursorPaginate($this->perPage($request));
+        return $this->feed($request, 'new-post');
+    }
 
-        return [
-            'items' => $page->getCollection()->map($this->formatUpdate(...))->values(),
-            'next_cursor' => $page->nextCursor()?->encode(),
-        ];
+    /**
+     * Followly Radar alerts: posts that matched the user's keyword, creator or topic rules, or are Breaking.
+     */
+    public function radar(Request $request): array
+    {
+        return $this->feed($request, 'keyword-alert');
+    }
+
+    /**
+     * Today's AI Daily Briefing, or yesterday's until today's is written; null when there is none.
+     */
+    public function briefing(Request $request): array
+    {
+        $briefing = $request->user()->aiBriefings()->where('date', '>=', today()->subDay()->toDateString())->latest('date')->first();
+
+        if (! $briefing) {
+            return ['briefing' => null];
+        }
+
+        $posts = Post::with('influencer')
+            ->whereIn('id', collect($briefing->content['sections'] ?? [])->pluck('post_ids')->flatten()->all())
+            ->get()
+            ->keyBy('id');
+
+        return ['briefing' => [
+            'date' => $briefing->date->toDateString(),
+            'headline' => $briefing->content['headline'] ?? null,
+            'sections' => collect($briefing->content['sections'] ?? [])->map(fn (array $section) => [
+                'topic' => $section['topic'],
+                'summary' => $section['summary'],
+                'posts' => collect($section['post_ids'] ?? [])->map(fn ($id) => $posts->get($id))->filter()->map(fn (Post $post) => [
+                    'creator' => $post->influencer->name,
+                    'platform' => $post->platform->value,
+                    'permalink' => $post->permalink,
+                ])->values(),
+            ])->values(),
+        ]];
     }
 
     public function update(Request $request, string $id): array
@@ -217,6 +247,24 @@ class WatchController extends Controller
         return $user->follows()->whereHas('influencer');
     }
 
+    /**
+     * The user's notifications of one type, newest first, by cursor.
+     */
+    protected function feed(Request $request, string $type): array
+    {
+        $page = $request->user()->notifications()
+            ->where('type', $type)
+            ->reorder()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->cursorPaginate($this->perPage($request));
+
+        return [
+            'items' => $page->getCollection()->map($this->formatUpdate(...))->values(),
+            'next_cursor' => $page->nextCursor()?->encode(),
+        ];
+    }
+
     protected function perPage(Request $request): int
     {
         return max(1, min($request->integer('limit', 20), self::MAX_PER_PAGE));
@@ -241,6 +289,11 @@ class WatchController extends Controller
             'permalink' => $data['permalink'] ?? null,
             'published_at' => $data['published_at'] ?? null,
             'created_at' => $notification->created_at->toIso8601String(),
+            // Radar alerts only: the rules the post matched, and whether it is Breaking.
+            ...($notification->type === 'keyword-alert' ? [
+                'matched' => $data['keywords'] ?? [],
+                'breaking' => (bool) ($data['breaking'] ?? false),
+            ] : []),
         ];
     }
 
