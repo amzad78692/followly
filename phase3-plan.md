@@ -226,12 +226,12 @@ One migration batch for Phases 4 to 11.
 
 Creator posts only (Phase 0 decision). No user posts, polls or comments.
 
-- [ ] `/community`: topic tiles with follower counts and Follow buttons
-- [ ] Topic page `/community/{topic}`: feed of creator posts in that topic; tabs Community Feed, Creator Updates, Trending, Collections
-- [ ] Topic overview: followers, posts, active creators; Top creators in this topic
-- [ ] Trending Discussions: most-engaged posts / stories in the topic
-- [ ] "My Followed Topics" with Manage
-- [ ] "Suggest a topic" form → admin review in Filament
+- [x] `/community`: topic tiles with follower counts and Follow buttons
+- [x] Topic page `/community/{topic}`: feed of creator posts in that topic; tabs Community Feed, Creator Updates, Trending, Collections
+- [x] Topic overview: followers, posts, active creators; Top creators in this topic
+- [x] Trending Discussions: most-engaged posts / stories in the topic
+- [x] "My Followed Topics" with Manage
+- [x] "Suggest a topic" form → admin review in Filament
 
 ---
 

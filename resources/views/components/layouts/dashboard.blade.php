@@ -41,6 +41,7 @@
             <livewire:notification-count variant="sidebar" :href="$links['alerts']" :current="request()->routeIs('alerts')" />
             <flux:sidebar.item icon="clock" :href="$links['timeline']" :current="request()->routeIs('timeline')" wire:navigate>Timeline</flux:sidebar.item>
             <flux:sidebar.item icon="globe-alt" :href="$links['discover']" :current="request()->routeIs('discover')" wire:navigate>Discover</flux:sidebar.item>
+            <flux:sidebar.item icon="user-group" :href="route('community')" :current="request()->routeIs('community*')" wire:navigate>Community</flux:sidebar.item>
             <flux:sidebar.item icon="chart-bar" :href="$links['analytics']" :current="request()->routeIs('analytics')" wire:navigate>Analytics</flux:sidebar.item>
             <flux:sidebar.item icon="cog-6-tooth" :href="$links['settings']" :current="request()->routeIs('settings')" wire:navigate>Settings</flux:sidebar.item>
         </flux:sidebar.nav>

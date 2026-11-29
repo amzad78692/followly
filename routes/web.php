@@ -31,6 +31,8 @@ Route::middleware('auth')->group(function () {
     Volt::route('watchlist', 'watchlist')->name('watchlist');
     Volt::route('smartlink', 'smartlink')->name('smartlink');
     Volt::route('intelligence', 'intelligence')->name('intelligence');
+    Volt::route('community', 'community.index')->name('community');
+    Volt::route('community/{topic:slug}', 'community.show')->name('community.show');
 
     // Users whose verified email is also an admin's can open the panel without logging in again.
     // Verification is required: anyone can register with any email address.
