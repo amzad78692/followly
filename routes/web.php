@@ -35,6 +35,8 @@ Route::middleware('auth')->group(function () {
     Volt::route('intelligence', 'intelligence')->name('intelligence');
     Volt::route('pulse', 'pulse')->name('pulse');
     Volt::route('leaderboard', 'leaderboard')->name('leaderboard');
+    Volt::route('calendar', 'calendar')->name('calendar');
+    Volt::route('compare', 'compare')->name('compare');
     Volt::route('community', 'community.index')->name('community');
     Volt::route('community/{topic:slug}', 'community.show')->name('community.show');
 

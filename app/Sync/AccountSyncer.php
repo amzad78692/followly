@@ -51,10 +51,11 @@ class AccountSyncer
         $latest = $account->posts()->max('published_at');
         $since = $latest ? CarbonImmutable::parse($latest) : null;
 
-        $posts = ($posts ?? $this->platforms->driver($account->platform)->fetchRecentPosts($account, $since))
-            ->filter(fn (PostData $post) => ! $since || $post->publishedAt->gt($since));
+        [$upcoming, $posts] = ($posts ?? $this->platforms->driver($account->platform)->fetchRecentPosts($account, $since))
+            ->partition(fn (PostData $post) => $post->scheduledAt !== null);
+        $posts = $posts->filter(fn (PostData $post) => ! $since || $post->publishedAt->gt($since));
 
-        $new = DB::transaction(function () use ($account, $posts) {
+        $new = DB::transaction(function () use ($account, $posts, $upcoming) {
             $new = new EloquentCollection;
 
             foreach ($posts as $data) {
@@ -68,7 +69,12 @@ class AccountSyncer
                 $post->save();
             }
 
-            $account->forceFill(['last_synced_at' => now(), 'sync_status' => SyncStatus::Synced, 'sync_error' => null])->save();
+            $account->forceFill([
+                'last_synced_at' => now(), 'sync_status' => SyncStatus::Synced, 'sync_error' => null,
+                'upcoming' => $upcoming->map(fn (PostData $post) => [
+                    'external_id' => $post->externalId, 'title' => $post->title, 'permalink' => $post->permalink, 'starts_at' => $post->scheduledAt->toIso8601String(),
+                ])->values()->all() ?: null,
+            ])->save();
 
             return $new;
         });

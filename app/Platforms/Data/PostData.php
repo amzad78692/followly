@@ -24,6 +24,8 @@ final readonly class PostData
         public ?int $durationSeconds = null,
         public ?string $permalink = null,
         public array $metrics = [],
+        // Start time of a scheduled YouTube premiere or live stream; such posts are not published yet.
+        public ?CarbonImmutable $scheduledAt = null,
     ) {}
 
     /**

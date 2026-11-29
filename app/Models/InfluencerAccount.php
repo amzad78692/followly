@@ -32,6 +32,7 @@ class InfluencerAccount extends Model
         'sync_status',
         'sync_error',
         'last_synced_at',
+        'upcoming',
     ];
 
     protected function casts(): array
@@ -42,6 +43,7 @@ class InfluencerAccount extends Model
             'followers' => 'integer',
             'is_verified' => 'boolean',
             'last_synced_at' => 'datetime',
+            'upcoming' => 'array',
         ];
     }
 

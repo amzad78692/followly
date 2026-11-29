@@ -286,19 +286,19 @@ Creator posts only (Phase 0 decision). No user posts, polls or comments.
 
 ### Calendar (`/calendar`)
 
-- [ ] Month, week and day views of posts by followed creators, coloured dots per platform
-- [ ] Filters: creators, platforms, collection
-- [ ] Upcoming activity: scheduled YouTube premieres / live streams where the API gives a start time; otherwise only past posts (no guessing)
-- [ ] Click a day → that day's posts
+- [x] Month, week and day views of posts by followed creators, coloured dots per platform
+- [x] Filters: creators, platforms, collection
+- [x] Upcoming activity: scheduled YouTube premieres / live streams where the API gives a start time; otherwise only past posts (no guessing)
+- [x] Click a day → that day's posts
 
 ### Compare (`/compare`)
 
-- [ ] Pick 2–5 creators (search + add)
-- [ ] Period: 7 / 30 / 90 days
-- [ ] Rows: total posts, posting frequency, total views, average engagement, top topics, platforms
-- [ ] "Not available" where a platform has no metric, never 0
-- [ ] AI key takeaway (large model), cached per creator set and period
-- [ ] Share comparison link
+- [x] Pick 2–5 creators (search + add)
+- [x] Period: 7 / 30 / 90 days
+- [x] Rows: total posts, posting frequency, total views, average engagement, top topics, platforms
+- [x] "Not available" where a platform has no metric, never 0
+- [x] AI key takeaway (large model), cached per creator set and period
+- [x] Share comparison link
 
 ---
 

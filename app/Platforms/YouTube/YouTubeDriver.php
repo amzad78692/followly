@@ -110,9 +110,10 @@ class YouTubeDriver extends Driver
             return collect();
         }
 
-        return collect($this->get('videos', ['part' => 'snippet,contentDetails,statistics', 'id' => $ids->join(',')])['items'] ?? [])
-            // Scheduled premieres and streams have not been published yet.
-            ->reject(fn (array $video) => ($video['snippet']['liveBroadcastContent'] ?? 'none') === 'upcoming')
+        // liveStreamingDetails costs no extra quota and gives a scheduled premiere's or stream's start time.
+        return collect($this->get('videos', ['part' => 'snippet,contentDetails,statistics,liveStreamingDetails', 'id' => $ids->join(',')])['items'] ?? [])
+            // Upcoming videos without a start time are left out rather than guessed.
+            ->reject(fn (array $video) => ($video['snippet']['liveBroadcastContent'] ?? 'none') === 'upcoming' && empty($video['liveStreamingDetails']['scheduledStartTime']))
             ->map(fn (array $video) => $this->toPost($video))
             ->sortByDesc(fn (PostData $post) => $post->publishedAt)
             ->values();
@@ -174,6 +175,7 @@ class YouTubeDriver extends Driver
                 'likes' => isset($stats['likeCount']) ? (int) $stats['likeCount'] : null,
                 'comments' => isset($stats['commentCount']) ? (int) $stats['commentCount'] : null,
             ],
+            scheduledAt: ($snippet['liveBroadcastContent'] ?? 'none') === 'upcoming' ? CarbonImmutable::parse($video['liveStreamingDetails']['scheduledStartTime']) : null,
         );
     }
 
