@@ -5,21 +5,25 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class KeywordAlert extends Model
+/**
+ * A user's AI Daily Briefing, one per day.
+ */
+class AiBriefing extends Model
 {
+    const UPDATED_AT = null;
+
     protected $fillable = [
         'user_id',
-        'keyword',
-        'enabled',
-    ];
-
-    protected $attributes = [
-        'enabled' => true,
+        'date',
+        'content',
     ];
 
     protected function casts(): array
     {
-        return ['enabled' => 'boolean'];
+        return [
+            'date' => 'date',
+            'content' => 'array',
+        ];
     }
 
     public function user(): BelongsTo

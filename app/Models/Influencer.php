@@ -113,6 +113,12 @@ class Influencer extends Model implements HasMedia
         return $this->belongsToMany(Collection::class);
     }
 
+    /** Topics with weight: how much of the creator's content is about each. */
+    public function topics(): BelongsToMany
+    {
+        return $this->belongsToMany(Topic::class)->withPivot('weight');
+    }
+
     /**
      * The user or admin who added this influencer.
      */

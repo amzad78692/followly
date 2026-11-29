@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\DigestFrequency;
 use App\Enums\Platform;
+use App\Enums\RadarType;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,6 +40,10 @@ class User extends Authenticatable implements HasMedia
         'push_daily_summary',
         'muted_platforms',
         'alerts_enabled',
+        'username',
+        'bio',
+        'is_public',
+        'user_preferences',
     ];
 
     /**
@@ -80,6 +85,9 @@ class User extends Authenticatable implements HasMedia
             'push_daily_summary' => 'boolean',
             'alerts_enabled' => 'boolean',
             'muted_platforms' => AsEnumCollection::of(Platform::class),
+            'is_public' => 'boolean',
+            // interests, content_mix (followed / balanced / discovery), freshness (latest / relevant), post_types, platforms, language
+            'user_preferences' => 'array',
         ];
     }
 
@@ -153,9 +161,40 @@ class User extends Authenticatable implements HasMedia
         return $this->hasMany(Collection::class);
     }
 
+    public function followedCollections(): BelongsToMany
+    {
+        return $this->belongsToMany(Collection::class, 'collection_follows')->withTimestamps();
+    }
+
+    public function followedTopics(): BelongsToMany
+    {
+        return $this->belongsToMany(Topic::class, 'topic_follows')->withTimestamps();
+    }
+
+    public function smartFeeds(): HasMany
+    {
+        return $this->hasMany(SmartFeed::class);
+    }
+
+    public function followedSmartFeeds(): BelongsToMany
+    {
+        return $this->belongsToMany(SmartFeed::class, 'smart_feed_follows')->withTimestamps();
+    }
+
+    public function radars(): HasMany
+    {
+        return $this->hasMany(Radar::class);
+    }
+
+    /** Keyword radars, shown on the Alerts page. Creating through this sets the type. */
     public function keywordAlerts(): HasMany
     {
-        return $this->hasMany(KeywordAlert::class);
+        return $this->radars()->withAttributes(['type' => RadarType::Keyword]);
+    }
+
+    public function aiBriefings(): HasMany
+    {
+        return $this->hasMany(AiBriefing::class);
     }
 
     /** Bookmarked posts, newest save first via orderByPivot('created_at', 'desc'). */

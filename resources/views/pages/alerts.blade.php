@@ -72,7 +72,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Alerts')] class extends C
     {
         $alert = auth()->user()->keywordAlerts()->findOrFail($id);
         $this->editingId = $alert->id;
-        $this->keyword = $alert->keyword;
+        $this->keyword = $alert->target;
         $this->resetErrorBag();
         Flux::modal('keyword')->show();
     }
@@ -82,17 +82,17 @@ new #[Layout('components.layouts.dashboard')] #[Title('Alerts')] class extends C
         $this->keyword = Str::squish($this->keyword);
 
         $this->validate(['keyword' => ['required', 'string', 'min:2', 'max:50',
-            Rule::unique('keyword_alerts')->where('user_id', auth()->id())->ignore($this->editingId),
+            Rule::unique('radars', 'target')->where('type', 'keyword')->where('user_id', auth()->id())->ignore($this->editingId),
         ]], ['keyword.unique' => 'You already have this keyword.']);
 
         if ($this->editingId) {
-            auth()->user()->keywordAlerts()->findOrFail($this->editingId)->update(['keyword' => $this->keyword]);
+            auth()->user()->keywordAlerts()->findOrFail($this->editingId)->update(['target' => $this->keyword]);
         } elseif ($this->keywords->count() >= self::MAX_KEYWORDS) {
             $this->addError('keyword', 'You can have up to '.self::MAX_KEYWORDS.' keywords. Remove one first.');
 
             return;
         } else {
-            auth()->user()->keywordAlerts()->create(['keyword' => $this->keyword]);
+            auth()->user()->keywordAlerts()->create(['target' => $this->keyword]);
         }
 
         $this->reset('keyword', 'editingId');
@@ -137,18 +137,18 @@ new #[Layout('components.layouts.dashboard')] #[Title('Alerts')] class extends C
                 @forelse ($this->keywords as $alert)
                     <li wire:key="keyword-{{ $alert->id }}" @class(['flex items-center gap-3 rounded-2xl border border-zinc-200/70 bg-white px-3 py-2.5', 'opacity-60' => ! $alert->enabled])>
                         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 font-semibold text-accent">
-                            {{ Str::upper(Str::substr($alert->keyword, 0, 1)) }}
+                            {{ Str::upper(Str::substr($alert->target, 0, 1)) }}
                         </span>
                         <div class="min-w-0 flex-1">
-                            <p class="truncate font-semibold text-zinc-900">{{ $alert->keyword }}</p>
+                            <p class="truncate font-semibold text-zinc-900">{{ $alert->target }}</p>
                             <p class="truncate text-xs text-zinc-500">Across my followed influencers</p>
                         </div>
-                        <flux:switch :checked="$alert->enabled" wire:click="toggleKeyword({{ $alert->id }})" aria-label="Alert for {{ $alert->keyword }}" />
+                        <flux:switch :checked="$alert->enabled" wire:click="toggleKeyword({{ $alert->id }})" aria-label="Alert for {{ $alert->target }}" />
                         <flux:dropdown align="end">
-                            <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" aria-label="Options for {{ $alert->keyword }}" />
+                            <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" aria-label="Options for {{ $alert->target }}" />
                             <flux:menu>
                                 <flux:menu.item icon="pencil-square" wire:click="startRename({{ $alert->id }})">Rename</flux:menu.item>
-                                <flux:menu.item icon="trash" variant="danger" wire:click="removeKeyword({{ $alert->id }})" wire:confirm="Delete the alert for “{{ $alert->keyword }}”?">Delete</flux:menu.item>
+                                <flux:menu.item icon="trash" variant="danger" wire:click="removeKeyword({{ $alert->id }})" wire:confirm="Delete the alert for “{{ $alert->target }}”?">Delete</flux:menu.item>
                             </flux:menu>
                         </flux:dropdown>
                     </li>

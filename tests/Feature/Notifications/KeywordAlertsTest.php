@@ -18,7 +18,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->user = User::factory()->create();
-    $this->user->keywordAlerts()->create(['keyword' => 'Giveaway']);
+    $this->user->keywordAlerts()->create(['target' => 'Giveaway']);
 
     $this->influencer = Influencer::factory()->create(['name' => 'Poster']);
     $this->account = InfluencerAccount::factory()->for($this->influencer)->create(['platform' => Platform::Instagram]);
@@ -55,7 +55,7 @@ it('matches whole words, case-insensitively, never part of a word', function (st
 ]);
 
 it('sends one alert per matching post with the matched keywords', function () {
-    $this->user->keywordAlerts()->create(['keyword' => 'iphone']);
+    $this->user->keywordAlerts()->create(['target' => 'iphone']);
 
     $post = syncCaption($this->account, 'iPhone giveaway starts now');
     syncCaption($this->account, 'Giveaways are coming'); // partial word only
@@ -81,10 +81,10 @@ it('does not alert twice for the same post', function () {
 
 it('respects muted platforms, turned off notifications and old posts', function () {
     $muted = User::factory()->create(['muted_platforms' => [Platform::Instagram]]);
-    $muted->keywordAlerts()->create(['keyword' => 'giveaway']);
+    $muted->keywordAlerts()->create(['target' => 'giveaway']);
 
     $off = User::factory()->create(['notify_in_app' => false, 'email_digest' => null, 'notify_push' => false]);
-    $off->keywordAlerts()->create(['keyword' => 'giveaway']);
+    $off->keywordAlerts()->create(['target' => 'giveaway']);
 
     syncCaption($this->account, 'giveaway');
     syncCaption($this->account, 'old giveaway', ['published_at' => now()->subDays(30)]);
@@ -115,18 +115,18 @@ it('lets users add, rename and delete keywords, up to 20', function () {
     $page = Volt::test('alerts');
 
     $page->call('startAdd')->set('keyword', '  black   friday ')->call('saveKeyword')->assertHasNoErrors();
-    expect($this->user->keywordAlerts()->pluck('keyword')->all())->toBe(['Giveaway', 'black friday']);
+    expect($this->user->keywordAlerts()->pluck('target')->all())->toBe(['Giveaway', 'black friday']);
 
     $page->call('startAdd')->set('keyword', 'black friday')->call('saveKeyword')->assertHasErrors('keyword');
 
-    $giveaway = $this->user->keywordAlerts()->where('keyword', 'Giveaway')->first();
+    $giveaway = $this->user->keywordAlerts()->where('target', 'Giveaway')->first();
     $page->call('startRename', $giveaway->id)->assertSet('keyword', 'Giveaway')
         ->set('keyword', 'black friday')->call('saveKeyword')->assertHasErrors('keyword')
         ->set('keyword', 'Bitcoin')->call('saveKeyword')->assertHasNoErrors();
-    expect($giveaway->fresh()->keyword)->toBe('Bitcoin');
+    expect($giveaway->fresh()->target)->toBe('Bitcoin');
 
     foreach (range(3, 20) as $i) {
-        $this->user->keywordAlerts()->create(['keyword' => "word {$i}"]);
+        $this->user->keywordAlerts()->create(['target' => "word {$i}"]);
     }
     $page->call('startAdd')->set('keyword', 'one too many')->call('saveKeyword')->assertHasErrors('keyword');
     expect($this->user->keywordAlerts()->count())->toBe(20);
@@ -137,7 +137,7 @@ it('lets users add, rename and delete keywords, up to 20', function () {
     $page->call('removeKeyword', $giveaway->id);
     expect($this->user->keywordAlerts()->count())->toBe(19);
 
-    $other = User::factory()->create()->keywordAlerts()->create(['keyword' => 'not mine']);
+    $other = User::factory()->create()->keywordAlerts()->create(['target' => 'not mine']);
     $page->call('removeKeyword', $other->id);
     expect($other->fresh())->not->toBeNull();
 });
@@ -157,9 +157,9 @@ it('stops all alerts when the master switch is off', function () {
 
 it('stops a keyword that is switched off and keeps the others', function () {
     $this->actingAs($this->user);
-    $this->user->keywordAlerts()->create(['keyword' => 'iphone']);
+    $this->user->keywordAlerts()->create(['target' => 'iphone']);
 
-    Volt::test('alerts')->call('toggleKeyword', $this->user->keywordAlerts()->where('keyword', 'Giveaway')->value('id'));
+    Volt::test('alerts')->call('toggleKeyword', $this->user->keywordAlerts()->where('target', 'Giveaway')->value('id'));
 
     syncCaption($this->account, 'giveaway only');
     $post = syncCaption($this->account, 'iphone giveaway');
@@ -170,7 +170,7 @@ it('stops a keyword that is switched off and keeps the others', function () {
 
 it('lists only your own matched posts on Alert Posts', function () {
     $other = User::factory()->create();
-    $other->keywordAlerts()->create(['keyword' => 'bitcoin']);
+    $other->keywordAlerts()->create(['target' => 'bitcoin']);
 
     syncCaption($this->account, 'Giveaway for followers');
     syncCaption($this->account, 'Bitcoin is up');

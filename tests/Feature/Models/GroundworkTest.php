@@ -2,8 +2,8 @@
 
 use App\Models\Collection;
 use App\Models\Influencer;
-use App\Models\KeywordAlert;
 use App\Models\Post;
+use App\Models\Radar;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -27,12 +27,12 @@ it('links collections, influencers and keyword alerts to the user', function () 
 
     $collection = $user->collections()->create(['name' => 'Tech']);
     $collection->influencers()->attach($influencer);
-    $user->keywordAlerts()->create(['keyword' => 'launch']);
+    $user->keywordAlerts()->create(['target' => 'launch']);
 
     expect($collection->user->is($user))->toBeTrue()
         ->and($collection->influencers->first()->is($influencer))->toBeTrue()
         ->and($influencer->collections->first()->is($collection))->toBeTrue()
-        ->and($user->keywordAlerts()->first()->keyword)->toBe('launch');
+        ->and($user->keywordAlerts()->first()->target)->toBe('launch');
 });
 
 it('stores a SmartLink group id on posts', function () {
@@ -46,14 +46,14 @@ it('removes the new rows when the account is deleted', function () {
     $user = User::factory()->create();
     $collection = $user->collections()->create(['name' => 'Tech']);
     $collection->influencers()->attach(Influencer::factory()->create());
-    $user->keywordAlerts()->create(['keyword' => 'launch']);
+    $user->keywordAlerts()->create(['target' => 'launch']);
     $this->actingAs($user)->get('/');
 
     $user->deleteAccount();
 
     expect(Collection::count())->toBe(0)
         ->and(DB::table('collection_influencer')->count())->toBe(0)
-        ->and(KeywordAlert::count())->toBe(0)
+        ->and(Radar::count())->toBe(0)
         ->and(DB::table('user_activity_days')->count())->toBe(0);
 });
 

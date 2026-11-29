@@ -22,11 +22,17 @@ class Collection extends Model implements HasMedia
         'description',
         'share_token',
         'is_public',
+        'followers_count',
+        'featured_at',
     ];
 
     protected function casts(): array
     {
-        return ['is_public' => 'boolean'];
+        return [
+            'is_public' => 'boolean',
+            'followers_count' => 'integer',
+            'featured_at' => 'datetime',
+        ];
     }
 
     public function registerMediaCollections(): void
@@ -42,6 +48,11 @@ class Collection extends Model implements HasMedia
     public function influencers(): BelongsToMany
     {
         return $this->belongsToMany(Influencer::class);
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'collection_follows')->withTimestamps();
     }
 
     public function coverUrl(): ?string

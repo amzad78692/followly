@@ -140,9 +140,9 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Feed')] class extends 
         $unread = $user->unreadNotifications()->where('type', 'keyword-alert')->latest()->limit(200)->get();
 
         return $user->keywordAlerts()->latest()->limit(4)->get()->map(function ($alert) use ($unread) {
-            $hits = $unread->filter(fn ($n) => in_array(mb_strtolower($alert->keyword), array_map('mb_strtolower', $n->data['keywords'] ?? [])));
+            $hits = $unread->filter(fn ($n) => in_array(mb_strtolower($alert->target), array_map('mb_strtolower', $n->data['keywords'] ?? [])));
 
-            return ['keyword' => $alert->keyword, 'count' => $hits->count(), 'platform' => $hits->first()?->data['platform'] ?? null];
+            return ['keyword' => $alert->target, 'count' => $hits->count(), 'platform' => $hits->first()?->data['platform'] ?? null];
         });
     }
 

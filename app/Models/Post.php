@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Post extends Model
 {
@@ -30,6 +31,9 @@ class Post extends Model
         'metrics',
         'published_at',
         'hidden_at',
+        'summary',
+        'summarized_at',
+        'hashtags',
     ];
 
     protected function casts(): array
@@ -42,6 +46,8 @@ class Post extends Model
             'duration_seconds' => 'integer',
             'published_at' => 'datetime',
             'hidden_at' => 'datetime',
+            'summarized_at' => 'datetime',
+            'hashtags' => 'array',
         ];
     }
 
@@ -65,6 +71,11 @@ class Post extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(InfluencerAccount::class, 'influencer_account_id');
+    }
+
+    public function topics(): BelongsToMany
+    {
+        return $this->belongsToMany(Topic::class);
     }
 
     /**

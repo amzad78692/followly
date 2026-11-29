@@ -2,10 +2,11 @@
 
 namespace App\Listeners;
 
+use App\Enums\RadarType;
 use App\Events\PostsSynced;
 use App\Jobs\SendPush;
-use App\Models\KeywordAlert;
 use App\Models\Post;
+use App\Models\Radar;
 use App\Models\User;
 use App\Notifications\KeywordAlertNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,9 +33,9 @@ class SendKeywordAlerts implements ShouldQueue
         $posts->load('influencer');
 
         // Switched-off keywords and users with Alerts off on the Alerts page are skipped.
-        KeywordAlert::query()->where('enabled', true)
+        Radar::query()->where('type', RadarType::Keyword)->where('enabled', true)
             ->whereHas('user', fn ($query) => $query->where('alerts_enabled', true))
-            ->orderBy('user_id')->get(['user_id', 'keyword'])->groupBy('user_id')
+            ->orderBy('user_id')->get(['user_id', 'target'])->groupBy('user_id')
             ->chunk(200)
             ->each(function ($chunk) use ($posts, $event) {
                 $users = User::whereKey($chunk->keys())->withExists('deviceTokens')->get();
@@ -44,7 +45,7 @@ class SendKeywordAlerts implements ShouldQueue
                         continue;
                     }
 
-                    $keywords = $chunk[$user->id]->pluck('keyword');
+                    $keywords = $chunk[$user->id]->pluck('target');
 
                     foreach ($posts as $post) {
                         $matched = $keywords->filter(fn ($keyword) => self::matches($keyword, $post->title.' '.$post->body))->values()->all();

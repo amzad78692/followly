@@ -127,18 +127,18 @@ Each driver implements the existing `PlatformDriver` contract (`resolve`, `fetch
 
 One migration batch for Phases 4 to 11.
 
-- [ ] `topics` table (`id`, `name`, `slug`, `icon`, `is_featured`) — or reuse `Taxonomy` if it fits; decide when building
-- [ ] `post_topic` (post_id, topic_id) and `influencer_topic` (influencer_id, topic_id, weight)
-- [ ] `posts.summary` (text, nullable), `posts.summarized_at`, `posts.hashtags` (json)
-- [ ] `topic_follows` (user_id, topic_id)
-- [ ] `user_preferences` json on `users`: interests, content mix (followed / balanced / discovery), freshness (latest / relevant), post types, platforms, language
-- [ ] `users.username` (unique), `users.bio`, `users.is_public`, avatar through media library
-- [ ] `collection_follows` (user_id, collection_id), `collections.cover`, `collections.followers_count`, `collections.featured_at`
-- [ ] `smart_feeds` (user_id, name, description, rules json: creators, topics, platforms, keywords; is_public, share_token, followers_count) and `smart_feed_follows`
-- [ ] `radars` (user_id, type: creator / keyword / topic, target, platforms json, enabled) — merge with `keyword_alerts` (migrate rows, keep one table)
-- [ ] `ai_briefings` (user_id, date, content json, created_at)
-- [ ] `ai_usage` (date, model, input_tokens, output_tokens, cost_usd) for the budget cap
-- [ ] Indexes for the new queries (posts by topic and date, influencers by country / category / platform)
+- [x] `topics` table (`id`, `name`, `slug`, `icon`, `is_featured`): own `topics` table and `Topic` model, not `Taxonomy`. AI tagging creates topics in bulk, and the taxonomy package rewrites its nested set (lft/rgt) on every insert; categories stay in `taxonomies`
+- [x] `post_topic` (post_id, topic_id) and `influencer_topic` (influencer_id, topic_id, weight)
+- [x] `posts.summary` (text, nullable), `posts.summarized_at`, `posts.hashtags` (json)
+- [x] `topic_follows` (user_id, topic_id)
+- [x] `user_preferences` json on `users`: interests, content mix (followed / balanced / discovery), freshness (latest / relevant), post types, platforms, language
+- [x] `users.username` (unique), `users.bio`, `users.is_public`, avatar through media library (the existing `users` media collection, no column)
+- [x] `collection_follows` (user_id, collection_id), `collections.cover`, `collections.followers_count`, `collections.featured_at`. The cover was already in the media library (`cover` collection), so no column
+- [x] `smart_feeds` (user_id, name, description, rules json: creators, topics, platforms, keywords; is_public, share_token, followers_count) and `smart_feed_follows`
+- [x] `radars` (user_id, type: creator / keyword / topic, target, platforms json, enabled) — merge with `keyword_alerts` (migrate rows, keep one table). Done: rows keep their ids as `type = keyword` radars, `keyword` became `target`, `KeywordAlert` is gone and `User::keywordAlerts()` is now the keyword radars (`RadarType` enum)
+- [x] `ai_briefings` (user_id, date, content json, created_at)
+- [x] `ai_usage` (date, model, input_tokens, output_tokens, cost_usd) for the budget cap: one row per day per model (unique), added to after each call
+- [x] Indexes for the new queries (posts by topic and date, influencers by country / category / platform): `post_topic` keyed topic first, `influencers (country_id | category_id, followers_count)`, `influencer_accounts (platform, followers)`. Tests: `tests/Feature/Models/Phase3GroundworkTest.php`
 
 ---
 
