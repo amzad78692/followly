@@ -28,6 +28,8 @@ Route::middleware('auth')->group(function () {
     Volt::route('influencers', 'influencers.index')->name('influencers.index');
     Volt::route('influencers/add', 'influencers.create')->name('influencers.create');
     Volt::route('collections', 'collections.index')->name('collections.index');
+    Volt::route('collections/explore', 'collections.explore')->name('collections.explore');
+    Volt::route('feeds', 'feeds.index')->name('feeds.index');
     Volt::route('watchlist', 'watchlist')->name('watchlist');
     Volt::route('smartlink', 'smartlink')->name('smartlink');
     Volt::route('intelligence', 'intelligence')->name('intelligence');
@@ -52,6 +54,8 @@ Route::middleware('auth')->group(function () {
 // Profiles are public so they can be shared and indexed; guests get the public layout.
 Volt::route('influencers/{influencer}', 'influencers.show')->name('influencers.show');
 Volt::route('c/{token}', 'collections.shared')->name('collections.shared');
+Volt::route('f/{token}', 'feeds.shared')->name('feeds.shared');
+Volt::route('u/{username}', 'profiles.show')->name('profiles.show');
 
 Route::view('privacy', 'static.privacy')->name('privacy');
 Route::view('terms', 'static.terms')->name('terms');

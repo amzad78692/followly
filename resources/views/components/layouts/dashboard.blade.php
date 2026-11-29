@@ -37,6 +37,7 @@
             <flux:sidebar.item icon="link" :href="route('smartlink')" :current="request()->routeIs('smartlink')" wire:navigate>SmartLink</flux:sidebar.item>
             <flux:sidebar.item icon="sparkles" :href="route('intelligence')" :current="request()->routeIs('intelligence')" wire:navigate>AI Intelligence</flux:sidebar.item>
             <flux:sidebar.item icon="folder" :href="$links['collections']" :current="request()->routeIs('collections.*')" wire:navigate>Collections</flux:sidebar.item>
+            <flux:sidebar.item icon="rss" :href="route('feeds.index')" :current="request()->routeIs('feeds.*')" wire:navigate>Smart Feeds</flux:sidebar.item>
             <flux:sidebar.item icon="magnifying-glass" :href="$links['search']" :current="request()->routeIs('search')" wire:navigate>Search</flux:sidebar.item>
             <livewire:notification-count variant="sidebar" :href="$links['alerts']" :current="request()->routeIs('alerts')" />
             <flux:sidebar.item icon="clock" :href="$links['timeline']" :current="request()->routeIs('timeline')" wire:navigate>Timeline</flux:sidebar.item>
@@ -81,7 +82,7 @@
                         <p class="truncate text-xs text-zinc-500">{{ auth()->user()->email }}</p>
                     </div>
                     <flux:menu.separator />
-                    <flux:menu.item icon="user" :href="route('settings')" wire:navigate>Profile</flux:menu.item>
+                    <flux:menu.item icon="user" :href="auth()->user()->username ? auth()->user()->profileUrl() : route('settings')" wire:navigate>Profile</flux:menu.item>
                     <flux:menu.item icon="bell" :href="route('settings').'#notifications'">Notification settings</flux:menu.item>
                     <flux:menu.item icon="cog-6-tooth" :href="route('settings')" wire:navigate>Settings</flux:menu.item>
                     @if (\App\Models\Admin::where('email', auth()->user()->email)->exists())

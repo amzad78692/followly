@@ -28,6 +28,15 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
 
     public $banner = null;
 
+    public string $username = '';
+
+    public string $bio = '';
+
+    public string $location = '';
+
+    /** users.is_public: a private /u/{username} profile is 404 for everyone else. */
+    public bool $isPublic = false;
+
     // Password
     public string $current_password = '';
 
@@ -59,6 +68,10 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
 
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->username = (string) $user->username;
+        $this->bio = (string) $user->bio;
+        $this->location = (string) $user->location;
+        $this->isPublic = (bool) $user->is_public;
         $this->notifyInApp = $user->notify_in_app;
         $this->digest = $user->email_digest?->value ?? 'off';
         $this->platforms = collect(Platform::cases())
@@ -87,9 +100,20 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
             'avatar' => ['nullable', 'image', 'max:2048'],
             'banner' => ['nullable', 'image', 'max:4096'],
-        ]);
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', Rule::unique(User::class)->ignore($user->id)],
+            'bio' => ['nullable', 'string', 'max:300'],
+            'location' => ['nullable', 'string', 'max:100'],
+            'isPublic' => ['boolean'],
+        ], ['username.regex' => 'Use lowercase letters, numbers and underscores only.']);
 
-        $user->fill(['name' => $validated['name'], 'email' => $validated['email']]);
+        $user->fill([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'username' => $validated['username'],
+            'bio' => $validated['bio'] ?: null,
+            'location' => $validated['location'] ?: null,
+            'is_public' => $validated['isPublic'],
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -298,6 +322,13 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
 
             <flux:input wire:model="name" label="Name" type="text" required autocomplete="name" />
             <flux:input wire:model="email" label="Email" type="email" required autocomplete="email" />
+            <flux:input wire:model="username" label="Username" required maxlength="30" :description="'Your profile: '.url('u').'/'.($username ?: 'username')" />
+            <flux:textarea wire:model="bio" label="Bio" rows="3" maxlength="300" />
+            <flux:input wire:model="location" label="Location" maxlength="100" autocomplete="address-level2" />
+            <flux:switch wire:model="isPublic" label="Public profile" description="Show your profile, public collections and shared feeds to anyone with the link." />
+            @if (auth()->user()->username)
+                <flux:link :href="auth()->user()->profileUrl()" wire:navigate class="text-sm">View my profile</flux:link>
+            @endif
 
             <div class="flex items-center gap-3">
                 <flux:button type="submit" variant="primary">Save</flux:button>

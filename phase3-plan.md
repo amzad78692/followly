@@ -239,26 +239,26 @@ Creator posts only (Phase 0 decision). No user posts, polls or comments.
 
 ### User profiles
 
-- [ ] Public profile `/u/{username}`: avatar, bio, location, joined date, interest badges, collections, shared feeds, followers / following counts
-- [ ] Follow other users; Similar Curators
-- [ ] Public / private profile switch in Settings
-- [ ] Share profile link and QR code (reuse `chillerlan/php-qrcode`)
+- [x] Public profile `/u/{username}`: avatar, bio, location, joined date, interest badges, collections, shared feeds, followers / following counts
+- [x] Follow other users; Similar Curators
+- [x] Public / private profile switch in Settings
+- [x] Share profile link and QR code (reuse `chillerlan/php-qrcode`)
 
 ### Public Collections (`/collections/explore`)
 
-- [ ] Featured collections (admin picks), popular, recently shared
-- [ ] Browse by topic; sort: most followed, trending, recently updated, most saved
-- [ ] Follow / save a collection; the creators in it appear in a "Followed collections" feed filter
-- [ ] Collection cover image
+- [x] Featured collections (admin picks), popular, recently shared
+- [x] Browse by topic; sort: most followed, trending, recently updated, most saved
+- [x] Follow / save a collection; the creators in it appear in a "Followed collections" feed filter
+- [x] Collection cover image
 
 ### Shareable Smart Feeds (`/feeds`)
 
-- [ ] Create a feed from rules: creators, topics, platforms, keywords
-- [ ] My Feeds / Popular Feeds
-- [ ] Public link `/f/{token}` works for guests (like `/c/{token}`), with Open Graph image for WhatsApp and X previews
-- [ ] Copy link, share to WhatsApp and X
-- [ ] Follow a feed; owner can edit, unpublish or delete
-- [ ] Tests: private feed link returns 404, guest can view a public feed
+- [x] Create a feed from rules: creators, topics, platforms, keywords
+- [x] My Feeds / Popular Feeds
+- [x] Public link `/f/{token}` works for guests (like `/c/{token}`), with Open Graph image for WhatsApp and X previews
+- [x] Copy link, share to WhatsApp and X
+- [x] Follow a feed; owner can edit, unpublish or delete
+- [x] Tests: private feed link returns 404, guest can view a public feed
 
 ---
 

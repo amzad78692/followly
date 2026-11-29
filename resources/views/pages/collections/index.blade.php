@@ -188,6 +188,7 @@ new #[Layout('components.layouts.dashboard'), Title('Collections')] class extend
         </x-page-header>
     @else
         <x-page-header icon="folder" title="Collections" subtitle="Group creators, open them as a feed, and share them.">
+            <flux:button icon="globe-alt" :href="route('collections.explore')" wire:navigate>Explore Collections</flux:button>
             <flux:button variant="primary" icon="plus" wire:click="create">Create Collection</flux:button>
         </x-page-header>
     @endif

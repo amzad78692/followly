@@ -63,12 +63,22 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Feed')] class extends 
     }
 
     /**
-     * Only the user's own collections; any other id is ignored.
+     * Only the user's own collections and public ones they follow; any other id is ignored.
      */
     #[Computed]
     public function activeCollection()
     {
-        return $this->collection ? auth()->user()->collections()->find($this->collection) : null;
+        $user = auth()->user();
+
+        return $this->collection
+            ? ($user->collections()->find($this->collection) ?? $user->followedCollections()->where('is_public', true)->find($this->collection))
+            : null;
+    }
+
+    #[Computed]
+    public function followedCollections()
+    {
+        return auth()->user()->followedCollections()->where('is_public', true)->withCount('influencers')->orderBy('name')->get();
     }
 
     /**
@@ -195,6 +205,15 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Feed')] class extends 
                             </flux:menu.item>
                         @empty
                             <flux:menu.item icon="plus" :href="route('collections.index')" wire:navigate>Create a collection</flux:menu.item>
+                        @endforelse
+                        <flux:menu.separator />
+                        <flux:menu.heading>Followed collections</flux:menu.heading>
+                        @forelse ($this->followedCollections as $item)
+                            <flux:menu.item icon="bookmark" wire:click="scope('collection', {{ $item->id }})" wire:key="followed-collection-{{ $item->id }}">
+                                {{ $item->name }} <span class="ms-auto ps-3 text-xs text-zinc-400">{{ $item->influencers_count }}</span>
+                            </flux:menu.item>
+                        @empty
+                            <flux:menu.item icon="globe-alt" :href="route('collections.explore')" wire:navigate>Explore collections</flux:menu.item>
                         @endforelse
                     </flux:menu>
                 </flux:dropdown>

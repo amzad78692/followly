@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -44,7 +45,29 @@ class User extends Authenticatable implements HasMedia
         'bio',
         'is_public',
         'user_preferences',
+        'location',
     ];
+
+    /** Every user gets a username for their /u/{username} profile. */
+    protected static function booted(): void
+    {
+        static::creating(fn (User $user) => $user->username ??= static::uniqueUsername($user->name, $user->email));
+    }
+
+    /**
+     * A free username from the name (or the email's local part), with a number added if taken.
+     */
+    public static function uniqueUsername(?string $name, ?string $email): string
+    {
+        $base = Str::limit(Str::slug((string) $name, '_') ?: Str::slug(Str::before((string) $email, '@'), '_') ?: 'user', 24, '');
+        $username = $base;
+
+        for ($i = 2; static::where('username', $username)->exists(); $i++) {
+            $username = $base.$i;
+        }
+
+        return $username;
+    }
 
     /**
      * Matches the column defaults, so new models have them before a refresh.
@@ -179,6 +202,22 @@ class User extends Authenticatable implements HasMedia
     public function followedSmartFeeds(): BelongsToMany
     {
         return $this->belongsToMany(SmartFeed::class, 'smart_feed_follows')->withTimestamps();
+    }
+
+    /** Users this user follows. */
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_follows', 'follower_id', 'followed_id')->withTimestamps();
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_follows', 'followed_id', 'follower_id')->withTimestamps();
+    }
+
+    public function profileUrl(): string
+    {
+        return route('profiles.show', $this->username);
     }
 
     public function radars(): HasMany
