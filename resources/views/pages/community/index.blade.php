@@ -2,6 +2,8 @@
 
 use App\Models\Topic;
 use App\Models\TopicSuggestion;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -24,13 +26,16 @@ new #[Layout('components.layouts.dashboard')] #[Title('Community')] class extend
     #[Computed]
     public function topics()
     {
-        return Topic::withCount(['followers', 'posts', 'influencers'])
+        // Post counts from the pivot alone, cached: counting through posts took ~3 s at 600k posts.
+        $posts = Cache::remember('community:topic-posts', 600, fn () => DB::table('post_topic')
+            ->groupBy('topic_id')->selectRaw('topic_id, count(*) as total')->pluck('total', 'topic_id'));
+
+        return Topic::withCount(['followers', 'influencers'])
             ->when(trim($this->q) !== '', fn ($query) => $query->where('name', 'like', '%'.trim($this->q).'%'))
-            ->orderByDesc('is_featured')
-            ->orderByDesc('followers_count')
-            ->orderByDesc('posts_count')
-            ->orderBy('name')
-            ->get();
+            ->get()
+            ->each(fn (Topic $topic) => $topic->posts_count = (int) ($posts[$topic->id] ?? 0))
+            ->sortBy([['is_featured', 'desc'], ['followers_count', 'desc'], ['posts_count', 'desc'], ['name', 'asc']])
+            ->values();
     }
 
     #[Computed]

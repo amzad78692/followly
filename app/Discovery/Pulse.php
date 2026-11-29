@@ -18,13 +18,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * Numbers for Followly Pulse (/pulse): what creators posted in a time range compared with the range
  * before it, narrowed by platform, category, country and language. Everything but the live
- * activity list is cached for CACHE_SECONDS per filter combination.
+ * activity list is cached for CACHE_SECONDS per filter combination; warm() keeps the unfiltered ones fresh.
  */
 class Pulse
 {
     public const RANGES = ['24h' => 'Last 24 hours', '7d' => 'Last 7 days', '30d' => 'Last 30 days'];
 
-    public const CACHE_SECONDS = 300;
+    public const CACHE_SECONDS = 600;
 
     public const SPARK_POINTS = 7;
 
@@ -68,15 +68,19 @@ class Pulse
     public function stats(): array
     {
         return $this->cached('stats', function () {
-            $current = $this->posts($this->from);
-            $previous = $this->posts($this->previousFrom, $this->from);
+            // One scan per range: count(distinct) skips creators without a country.
+            $count = fn (Builder $posts) => $posts->toBase()
+                ->selectRaw('count(*) as posts, count(distinct posts.influencer_id) as creators, count(distinct influencers.country_id) as countries')
+                ->first();
+            $current = $count($this->posts($this->from));
+            $previous = $count($this->posts($this->previousFrom, $this->from));
 
             $stats = [
-                'posts' => (clone $current)->count(),
-                'previous_posts' => (clone $previous)->count(),
-                'creators' => (clone $current)->distinct()->count('posts.influencer_id'),
-                'previous_creators' => (clone $previous)->distinct()->count('posts.influencer_id'),
-                'countries' => (clone $current)->whereNotNull('influencers.country_id')->distinct()->count('influencers.country_id'),
+                'posts' => (int) $current->posts,
+                'previous_posts' => (int) $previous->posts,
+                'creators' => (int) $current->creators,
+                'previous_creators' => (int) $previous->creators,
+                'countries' => (int) $current->countries,
             ];
 
             return $stats + [
@@ -114,16 +118,21 @@ class Pulse
                 ->selectRaw('post_topic.topic_id, count(*) as total')
                 ->pluck('total', 'topic_id');
 
-            // shortcut: buckets in PHP from every matching publish time, move to SQL if topics get very busy.
-            $span = max(1, now()->getTimestamp() - $this->from->getTimestamp());
-            $spark = $this->posts($this->from)
+            // shortcut: buckets in PHP from every matching publish time (one pass, no models), move to SQL if topics get very busy.
+            $from = $this->from->getTimestamp();
+            $span = max(1, now()->getTimestamp() - $from);
+            $spark = [];
+            $rows = $this->posts($this->from)
                 ->join('post_topic', 'post_topic.post_id', '=', 'posts.id')
                 ->whereIn('post_topic.topic_id', $counts->keys())
-                ->get(['post_topic.topic_id', 'posts.published_at'])
-                ->groupBy('topic_id')
-                ->map(fn ($rows) => collect(range(0, self::SPARK_POINTS - 1))
-                    ->map(fn ($i) => $rows->filter(fn ($row) => min(self::SPARK_POINTS - 1, intdiv(($row->published_at->getTimestamp() - $this->from->getTimestamp()) * self::SPARK_POINTS, $span)) === $i)->count())
-                    ->all());
+                ->toBase()
+                ->get(['post_topic.topic_id', 'posts.published_at']);
+
+            foreach ($rows as $row) {
+                $bucket = max(0, min(self::SPARK_POINTS - 1, intdiv((Carbon::parse($row->published_at)->getTimestamp() - $from) * self::SPARK_POINTS, $span)));
+                $spark[$row->topic_id] ??= array_fill(0, self::SPARK_POINTS, 0);
+                $spark[$row->topic_id][$bucket]++;
+            }
 
             $topics = Topic::whereIn('id', $counts->keys())->get()->keyBy('id');
 
@@ -209,16 +218,21 @@ class Pulse
         return $this->cached("rising:{$limit}", function () use ($limit) {
             $growth = app(TrendingRanker::class)->growth(7, $this->platform)->filter(fn ($percent) => $percent > 0);
 
-            return Influencer::query()
-                ->with(['category', 'country', 'accounts', 'media'])
+            // Filter ids first, then load only the top $limit with their relations.
+            $ids = Influencer::query()
                 ->whereIn('id', $growth->keys())
                 ->when($this->categoryId, fn (Builder $q, int $id) => $q->where('category_id', $id))
                 ->when($this->countryId, fn (Builder $q, int $id) => $q->where('country_id', $id))
                 ->when($this->language, fn (Builder $q, string $language) => $q->where('language', $language))
+                ->pluck('id');
+            $top = $growth->only($ids->all())->sortDesc()->take($limit);
+
+            return Influencer::query()
+                ->with(['category', 'country', 'accounts', 'media'])
+                ->whereIn('id', $top->keys())
                 ->get()
-                ->each(fn (Influencer $influencer) => $influencer->growth = round($growth[$influencer->id], 1))
+                ->each(fn (Influencer $influencer) => $influencer->growth = round($top[$influencer->id], 1))
                 ->sortByDesc('growth')
-                ->take($limit)
                 ->values();
         });
     }
@@ -310,9 +324,39 @@ class Pulse
             ->implode(' ');
     }
 
+    /**
+     * Recompute the unfiltered ranges (and Radar's spiking topics) into the cache, so most visitors
+     * never wait for a cold 30-day count. Scheduled every five minutes; CACHE_SECONDS outlives that.
+     */
+    public static function warm(): void
+    {
+        foreach (array_keys(self::RANGES) as $range) {
+            $pulse = new self(range: $range);
+            $pulse->refresh = true;
+            $pulse->stats();
+            $pulse->topics();
+            $pulse->popularPosts();
+            $pulse->rising();
+            $pulse->countries();
+
+            if ($range === '24h') {
+                $pulse->topics(50);
+            }
+        }
+    }
+
+    /** Recompute and overwrite instead of reading the cache. */
+    protected bool $refresh = false;
+
     protected function cached(string $what, \Closure $callback): mixed
     {
         $key = 'pulse:'.md5(json_encode([$this->platform?->value, $this->categoryId, $this->countryId, $this->language, $this->range])).":{$what}";
+
+        if ($this->refresh) {
+            Cache::put($key, $value = $callback(), self::CACHE_SECONDS);
+
+            return $value;
+        }
 
         return Cache::remember($key, self::CACHE_SECONDS, $callback);
     }

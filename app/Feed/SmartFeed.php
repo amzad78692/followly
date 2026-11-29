@@ -38,8 +38,14 @@ class SmartFeed
             ->when($watchlist, fn (Builder $q) => $q->whereIn('influencer_id', $watchlistIds))
             ->platform($platform);
 
+        // The accounts in play, straight from follows or the collection: going through their posts
+        // made MySQL weed out duplicates across every post pair (20x slower at 600k posts).
+        $accounts = $collection
+            ? DB::table('influencer_accounts')->whereIn('influencer_id', DB::table('collection_influencer')->where('collection_id', $collection->id)->select('influencer_id'))->select('id')
+            : DB::table('follow_accounts')->join('follows', 'follows.id', '=', 'follow_accounts.follow_id')->where('follows.user_id', $user->id)->select('follow_accounts.influencer_account_id');
+
         $usual = DB::table('posts')
-            ->whereIn('influencer_account_id', $base()->select('influencer_account_id'))
+            ->whereIn('influencer_account_id', $accounts)
             ->groupBy('influencer_account_id')
             ->selectRaw('influencer_account_id as usual_account_id, avg('.$this->engagement('posts').') as usual_engagement');
 
@@ -79,7 +85,7 @@ class SmartFeed
      * Filters: all, following (tracked accounts only), recommended (untracked accounts in the
      * user's topics), topics (posts in the user's topics, or in $topicId only).
      */
-    public function personalized(User $user, string $filter = 'all', ?int $topicId = null): Builder
+    public function personalized(User $user, string $filter = 'all', ?int $topicId = null, ?int $limit = null): Builder
     {
         $prefs = $user->user_preferences ?? [];
         $topicIds = $user->followedTopics()->pluck('topics.id')->map(fn ($id) => (int) $id);
@@ -99,7 +105,12 @@ class SmartFeed
                 'following' => $followed($q),
                 'recommended' => $inTopics($q->whereRaw("posts.influencer_account_id not in ({$followedSql})"), $topicIds),
                 'topics' => $inTopics($q, $topicId ? collect([$topicId]) : $topicIds),
-                default => $q->where($followed)->orWhere(fn (Builder $q) => $inTopics($q, $topicIds)),
+                // A union of the two id sets, not "followed or in topics": MySQL can't use an index for that OR (2x slower).
+                default => $topicIds->isEmpty() ? $followed($q) : $q->whereIn('posts.id', DB::query()->fromSub(
+                    DB::table('posts')->whereRaw("influencer_account_id in ({$followedSql})")->select('id')
+                        ->union(DB::table('post_topic')->whereIn('topic_id', $topicIds)->select('post_id')),
+                    'candidates',
+                )->select('id')),
             })
             ->when($prefs['post_types'] ?? [], fn (Builder $q, $types) => $q->whereIn('posts.type', $types))
             ->when($prefs['platforms'] ?? [], fn (Builder $q, $platforms) => $q->whereIn('posts.platform', $platforms));
@@ -116,12 +127,22 @@ class SmartFeed
             default => '0',
         };
 
-        return $base()
+        $score = "{$this->epoch('posts.published_at')} + {$topicBoost} + {$mixBoost}";
+
+        $ranked = $base()
             ->where(fn (Builder $q) => $q
                 ->whereNull('posts.group_id')
-                ->orWhereIn('posts.id', $base()->whereNotNull('group_id')->groupBy('group_id')->selectRaw('min(id)')))
+                ->orWhereIn('posts.id', $base()->whereNotNull('group_id')->groupBy('group_id')->selectRaw('min(id)')));
+
+        if ($limit) {
+            // Rank ids only, then load the winners: sorting whole rows was ~5x slower at 600k posts.
+            $ids = (clone $ranked)->toBase()->select('posts.id')->orderByRaw("{$score} desc")->orderByDesc('posts.id')->limit($limit);
+            $ranked = Post::query()->whereIn('posts.id', DB::query()->fromSub($ids, 'ranked')->select('id'));
+        }
+
+        return $ranked
             ->select('posts.*')
-            ->selectRaw("{$this->epoch('posts.published_at')} + {$topicBoost} + {$mixBoost} as score")
+            ->selectRaw("{$score} as score")
             ->orderByDesc('score')
             ->orderByDesc('posts.id');
     }

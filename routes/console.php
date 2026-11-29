@@ -1,6 +1,7 @@
 <?php
 
 use App\AI\OpenAI;
+use App\Discovery\Pulse;
 use App\Jobs\GenerateBriefing;
 use App\Models\AccountSnapshot;
 use App\Models\ApifyRun;
@@ -49,6 +50,12 @@ Schedule::command('influencers:rank')
 // Nightly leaderboard ranks for /leaderboard (App\Discovery\LeaderboardRanker).
 Schedule::command('influencers:rank --leaderboard')
     ->dailyAt('03:30')
+    ->withoutOverlapping();
+
+// Pulse's unfiltered ranges, recomputed ahead of visitors (cached for Pulse::CACHE_SECONDS).
+Artisan::command('pulse:warm', fn () => Pulse::warm())->purpose('Recompute the cached Followly Pulse numbers');
+Schedule::command('pulse:warm')
+    ->everyFiveMinutes()
     ->withoutOverlapping();
 
 // Email digests of new post notifications (users choose daily or weekly).

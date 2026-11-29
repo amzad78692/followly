@@ -132,10 +132,14 @@ it('keeps filters in the URL and caches the numbers', function () {
     expect((new Pulse)->stats()['posts'])->toBe(1);
 
     pulsePost($creator, 2);
-    expect((new Pulse)->stats()['posts'])->toBe(1); // cached for 5 minutes
+    expect((new Pulse)->stats()['posts'])->toBe(1); // cached for Pulse::CACHE_SECONDS
 
-    $this->travel(6)->minutes();
+    $this->travel(Pulse::CACHE_SECONDS + 60)->seconds();
     expect((new Pulse)->stats()['posts'])->toBe(2);
+
+    pulsePost($creator, 3);
+    $this->artisan('pulse:warm')->assertSuccessful();
+    expect((new Pulse)->stats()['posts'])->toBe(3); // warmed ahead of the visitor
 
     pulsePost(pulseCreator('Poster', Platform::X), 1);
 

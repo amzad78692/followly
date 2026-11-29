@@ -204,8 +204,8 @@ new #[Layout('components.layouts.dashboard')] #[Title('For You')] class extends 
     #[Computed]
     public function batch()
     {
-        $posts = app(SmartFeed::class)->personalized(auth()->user(), $this->filter, $this->topic)
-            ->with('influencer.media')->limit($this->limit + 1)->get();
+        $posts = app(SmartFeed::class)->personalized(auth()->user(), $this->filter, $this->topic, $this->limit + 1)
+            ->with('influencer.media')->get();
 
         $versions = Post::visible()->whereIn('group_id', $posts->pluck('group_id')->filter())->get()->groupBy('group_id');
         $posts->each(fn (Post $post) => $post->setRelation('versions', $versions[$post->group_id] ?? collect()));
