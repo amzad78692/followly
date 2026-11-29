@@ -401,8 +401,8 @@ new #[Layout('components.layouts.dashboard')] #[Title('Settings')] class extends
     {{-- Alerts --}}
     <section id="alerts" class="scroll-mt-24 card p-5 sm:p-6">
         <flux:heading size="lg">Alerts</flux:heading>
-        <flux:text class="mt-1">Keyword alerts and their on/off switches now have their own page.</flux:text>
-        <flux:button :href="route('alerts')" wire:navigate icon="bell-alert" class="mt-4">Manage alerts</flux:button>
+        <flux:text class="mt-1">Radar alerts, per-type delivery and quiet hours live on the Radar page.</flux:text>
+        <flux:button :href="route('radar')" wire:navigate icon="signal" class="mt-4">Open Radar</flux:button>
     </section>
 
     {{-- Devices --}}

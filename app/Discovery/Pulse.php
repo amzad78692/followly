@@ -167,6 +167,41 @@ class Pulse
     }
 
     /**
+     * How many times its account's usual (30-day average likes + comments) this post gets, or null
+     * without a usual to compare with. Radar calls a post Breaking at notifications.breaking.lift.
+     */
+    public static function lift(Post $post): ?float
+    {
+        $engagement = SmartFeed::engagement('posts');
+
+        $usual = (float) DB::table('posts')
+            ->where('influencer_account_id', $post->influencer_account_id)
+            ->where('published_at', '>=', now()->subDays(30))
+            ->whereNull('hidden_at')
+            ->selectRaw("avg({$engagement}) as usual")
+            ->value('usual');
+
+        $now = (int) ($post->metrics['likes'] ?? 0) + (int) ($post->metrics['comments'] ?? 0);
+
+        return $usual > 0 ? round($now / $usual, 1) : null;
+    }
+
+    /**
+     * Topic ids among the busiest in the last 24 hours whose posts grew by at least
+     * notifications.breaking.topic_change % on the day before: a topic suddenly spiking.
+     *
+     * @return list<int>
+     */
+    public static function spikingTopicIds(): array
+    {
+        return (new self(range: '24h'))->topics(50)
+            ->filter(fn ($row) => $row['change'] !== null && $row['change'] >= config('notifications.breaking.topic_change'))
+            ->map(fn ($row) => $row['topic']->id)
+            ->values()
+            ->all();
+    }
+
+    /**
      * Creators with the fastest platform follower growth over 7 days (TrendingRanker), with `growth` in %.
      */
     public function rising(int $limit = 6): Collection

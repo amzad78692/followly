@@ -266,19 +266,19 @@ Creator posts only (Phase 0 decision). No user posts, polls or comments.
 
 ### Followly Radar (`/radar`, takes over `/alerts`)
 
-- [ ] Watch creators, keywords and topics, per platform
-- [ ] Tabs: All Alerts, Creators, Topics, Keywords
-- [ ] "Breaking" flag: a post far above the creator's usual engagement, or a topic suddenly spiking
-- [ ] Add Alert dialog
-- [ ] Redirect `/alerts` to `/radar`; move existing keyword alerts
+- [x] Watch creators, keywords and topics, per platform
+- [x] Tabs: All Alerts, Creators, Topics, Keywords
+- [x] "Breaking" flag: a post far above the creator's usual engagement, or a topic suddenly spiking
+- [x] Add Alert dialog
+- [x] Redirect `/alerts` to `/radar`; move existing keyword alerts
 
 ### Smart Notifications
 
-- [ ] One matcher after each sync: followed creator posts, Radar keywords, topic updates, breaking alerts (extend `KeywordAlertNotification` / `NewPostNotification`)
-- [ ] Per-type preferences: in-app, email, push (mobile / watch already use `SendPush`), and quiet hours
-- [ ] Batch: never more than N push notifications an hour; the rest go into the digest
-- [ ] Notification history page with filters and mark all read (exists; add types and filters)
-- [ ] Tests: no duplicate alert when one post matches two rules
+- [x] One matcher after each sync: followed creator posts, Radar keywords, topic updates, breaking alerts (extend `KeywordAlertNotification` / `NewPostNotification`)
+- [x] Per-type preferences: in-app, email, push (mobile / watch already use `SendPush`), and quiet hours
+- [x] Batch: never more than N push notifications an hour; the rest go into the digest
+- [x] Notification history page with filters and mark all read (exists; add types and filters)
+- [x] Tests: no duplicate alert when one post matches two rules
 
 ---
 

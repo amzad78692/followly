@@ -24,6 +24,18 @@ return [
         'max_items' => (int) env('DIGEST_MAX_ITEMS', 20),
     ],
 
+    // Smart Notifications: pushes beyond this per user per hour are held for the digest.
+    'push' => [
+        'max_per_hour' => (int) env('PUSH_MAX_PER_HOUR', 5),
+    ],
+
+    // Radar "Breaking": a post at this many times its account's usual engagement, or a topic
+    // whose posts grew by this % on the day before.
+    'breaking' => [
+        'lift' => (float) env('BREAKING_LIFT', 3),
+        'topic_change' => (float) env('BREAKING_TOPIC_CHANGE', 200),
+    ],
+
     // Local hour (0-23) when the daily summary is pushed to watches and phones.
     'daily_summary_hour' => (int) env('DAILY_SUMMARY_HOUR', 20),
 

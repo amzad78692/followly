@@ -186,7 +186,7 @@ new #[Layout('components.layouts.dashboard'), Title('AI Intelligence')] class ex
                         <strong>{{ $catchUp['posts'] }} new {{ Str::plural('post', $catchUp['posts']) }}</strong>
                         from {{ $catchUp['creators']->pluck('name')->take(3)->join(', ', ' and ') }}{{ $catchUp['creators']->count() > 3 ? ' and others' : '' }}.
                         @if ($catchUp['alerts'])
-                            <a href="{{ route('alerts') }}" wire:navigate class="font-medium text-accent hover:underline">{{ $catchUp['alerts'] }} {{ Str::plural('alert', $catchUp['alerts']) }}</a> matched your keywords.
+                            <a href="{{ route('radar') }}" wire:navigate class="font-medium text-accent hover:underline">{{ $catchUp['alerts'] }} {{ Str::plural('alert', $catchUp['alerts']) }}</a> matched your keywords.
                         @endif
                     </p>
                     @if ($catchUp['latest']->isNotEmpty())

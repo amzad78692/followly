@@ -9,7 +9,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * A sync stored posts that were not in the database before. NotifyFollowersOfNewPosts tells followers.
+ * A sync stored posts that were not in the database before. SendKeywordAlerts (Smart Notifications) tells users.
  */
 class PostsSynced
 {

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\DigestFrequency;
 use App\Models\User;
 use App\Notifications\NewPostsDigest;
+use App\Notifications\NotificationPreferences;
 use Illuminate\Console\Command;
 
 class SendDigests extends Command
@@ -29,13 +30,17 @@ class SendDigests extends Command
             foreach ($users as $user) {
                 $since = $user->digest_sent_at && $user->digest_sent_at->gt($frequency->since()) ? $user->digest_sent_at : $frequency->since();
 
-                $query = $user->unreadNotifications()->whereIn('type', ['new-post', 'keyword-alert'])->where('created_at', '>', $since);
-                $total = $query->count();
+                // Types with email off are left out, unless their push was held (quiet hours, hourly cap).
+                // shortcut: filters in PHP, fine for a digest's worth of unread rows; move to SQL if they pile up.
+                $items = $user->unreadNotifications()->whereIn('type', ['new-post', 'keyword-alert'])->where('created_at', '>', $since)->get()
+                    ->filter(fn ($item) => ($item->data['held'] ?? false) || NotificationPreferences::wants($user, NotificationPreferences::typeOf($item->type, $item->data), 'email'))
+                    ->values();
+                $total = $items->count();
                 // The daily digest also carries this morning's AI Daily Briefing.
                 $briefing = $frequency === DigestFrequency::Daily ? $user->aiBriefings()->whereDate('date', today())->first() : null;
 
                 if ($total > 0 || $briefing) {
-                    $user->notify(new NewPostsDigest($frequency, $query->limit(config('notifications.digest.max_items'))->get(), $total, $briefing));
+                    $user->notify(new NewPostsDigest($frequency, $items->take(config('notifications.digest.max_items')), $total, $briefing));
                     $sent++;
                 }
 

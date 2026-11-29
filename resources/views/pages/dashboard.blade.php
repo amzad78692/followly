@@ -165,7 +165,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('My Feed')] class extends 
 
 @php
     // shortcut: mirrors the layout's $links targets; Route::has switches to each real page once it exists.
-    $alertsUrl = Route::has('alerts') ? route('alerts') : route('settings').'#alerts';
+    $alertsUrl = Route::has('radar') ? route('radar') : route('settings').'#alerts';
     $timelineUrl = Route::has('timeline') ? route('timeline') : route('influencers.index');
     $watchlistUrl = Route::has('watchlist') ? route('watchlist') : route('dashboard', ['watchlist' => 1]);
     $sharedUrl = route('collections.index', ['tab' => 'shared']);

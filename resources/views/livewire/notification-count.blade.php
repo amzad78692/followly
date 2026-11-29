@@ -40,7 +40,7 @@ new class extends Component {
 
 <div wire:poll.60s.visible>
     @if ($variant === 'sidebar')
-        <flux:sidebar.item icon="bell-alert" :href="$href ?: route('notifications')" :current="$current" :badge="$this->label()" badge:variant="solid" badge:color="red" badge:class="rounded-full!" wire:navigate>Alerts</flux:sidebar.item>
+        <flux:sidebar.item icon="signal" :href="$href ?: route('notifications')" :current="$current" :badge="$this->label()" badge:variant="solid" badge:color="red" badge:class="rounded-full!" wire:navigate>Radar</flux:sidebar.item>
     @else
         <a href="{{ route('notifications') }}" wire:navigate aria-label="Notifications{{ $this->unread ? ', '.$this->unread.' unread' : '' }}"
             class="relative flex size-8 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800">

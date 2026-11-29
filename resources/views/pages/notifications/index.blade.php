@@ -13,6 +13,9 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
     /** Filter key => notification types it shows; null shows everything else (system). */
     public const TYPES = ['posts' => ['new-post'], 'alerts' => ['keyword-alert'], 'system' => null];
 
+    /** Radar filters: filter key => alert kind (KeywordAlertNotification). */
+    public const KINDS = ['creators' => 'creator', 'keywords' => 'keyword', 'topics' => 'topic', 'breaking' => 'breaking'];
+
     #[Url]
     public string $filter = 'all';
 
@@ -34,6 +37,12 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
         return ($this->filter === 'unread' ? auth()->user()->unreadNotifications() : auth()->user()->notifications())
             ->when(self::TYPES[$this->filter] ?? null, fn ($q, $only) => $q->whereIn('type', $only))
             ->when($this->filter === 'system', fn ($q) => $q->whereNotIn('type', $types))
+            ->when(self::KINDS[$this->filter] ?? null, fn ($q, $kind) => $q->where('type', 'keyword-alert')->where(fn ($q) => match ($kind) {
+                'breaking' => $q->where('data->breaking', true),
+                // Alerts from before Radar have no kinds and are keyword alerts.
+                'keyword' => $q->whereJsonContains('data->kinds', $kind)->orWhereNull('data->kinds'),
+                default => $q->whereJsonContains('data->kinds', $kind),
+            }))
             ->limit($this->limit + 1)
             ->get();
     }
@@ -103,7 +112,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
 }; ?>
 
 <div class="mx-auto max-w-3xl">
-    <x-page-header icon="bell" title="Notifications" subtitle="New posts from the creators you track, and your keyword alerts.">
+    <x-page-header icon="bell" title="Notifications" subtitle="New posts from the creators you track, your Radar alerts and breaking posts.">
         @if ($this->unreadCount)
             <flux:button size="sm" icon="check" wire:click="markAllRead">Mark all as read</flux:button>
         @endif
@@ -119,7 +128,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
     @endunless
 
     <div class="mt-4 flex flex-wrap gap-2">
-        @foreach (['all' => 'All', 'unread' => 'Unread', 'posts' => 'New posts', 'alerts' => 'Alerts', 'system' => 'System'] as $key => $label)
+        @foreach (['all' => 'All', 'unread' => 'Unread', 'posts' => 'New posts', 'alerts' => 'Radar', 'creators' => 'Creators', 'keywords' => 'Keywords', 'topics' => 'Topics', 'breaking' => 'Breaking', 'system' => 'System'] as $key => $label)
             <button type="button" wire:click="$set('filter', '{{ $key }}')" @class([
                 'rounded-full border px-3 py-2.5 text-sm font-medium transition',
                 'border-accent bg-accent text-white shadow-sm' => $filter === $key,
@@ -162,9 +171,14 @@ new #[Layout('components.layouts.dashboard')] #[Title('Notifications')] class ex
                     <span class="min-w-0 flex-1">
                         <span class="block text-sm text-zinc-700">
                             @if ($notification->type === 'keyword-alert')
-                                <flux:badge size="sm" color="amber" icon="bolt" class="me-1">{{ implode(', ', $data['keywords']) }}</flux:badge>
+                                @if ($data['breaking'] ?? false)
+                                    <flux:badge size="sm" color="red" icon="fire" class="me-1">Breaking</flux:badge>
+                                @endif
+                                @unless (($data['keywords'] ?? []) === ['Breaking'])
+                                    <flux:badge size="sm" color="amber" icon="bolt" class="me-1">{{ implode(', ', $data['keywords']) }}</flux:badge>
+                                @endunless
                                 <span class="font-semibold text-zinc-900">{{ $data['influencer_name'] }}</span>
-                                mentioned it on {{ $platform?->label() }}
+                                {{ in_array('keyword', $data['kinds'] ?? ['keyword'], true) ? 'mentioned it on' : 'posted on' }} {{ $platform?->label() }}
                             @elseif (! isset($data['influencer_name']))
                                 <span class="font-semibold text-zinc-900">{{ $data['subject'] ?? config('app.name') }}</span>
                             @elseif (($data['count'] ?? 1) > 1)

@@ -7,15 +7,26 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Followly Alerts: a new post mentions one of the user's keywords. Same data keys as
- * NewPostNotification, so the bell, digest and watch show it without special cases.
+ * Followly Radar: a new post matched the user's Radar rules (keywords, creators, topics) or is
+ * Breaking. One per post, however many rules match. `keywords` holds the matched rule labels and
+ * `kind` the preference type (NotificationPreferences). Same data keys as NewPostNotification,
+ * so the bell, digest and watch show it without special cases.
  */
 class KeywordAlertNotification extends Notification
 {
     /**
-     * @param  list<string>  $keywords  the user's keywords the post matched
+     * @param  list<string>  $keywords  labels of the rules the post matched
+     * @param  list<string>  $kinds  creator, keyword and/or topic; empty for a Breaking-only alert
      */
-    public function __construct(public Post $post, public array $keywords) {}
+    public function __construct(public Post $post, public array $keywords, public array $kinds = ['keyword'], public bool $breaking = false) {}
+
+    /** The push was held (quiet hours or the hourly cap), so the digest carries it. */
+    public bool $held = false;
+
+    public function kind(): string
+    {
+        return $this->breaking ? 'breaking' : ($this->kinds[0] ?? 'keyword');
+    }
 
     public function via(object $notifiable): array
     {
@@ -34,6 +45,10 @@ class KeywordAlertNotification extends Notification
         return [
             'post_id' => $this->post->id,
             'keywords' => $this->keywords,
+            'kind' => $this->kind(),
+            'kinds' => $this->kinds,
+            'breaking' => $this->breaking,
+            'held' => $this->held,
             'influencer_id' => $influencer->id,
             'influencer_name' => $influencer->name,
             'influencer_slug' => $influencer->slug,

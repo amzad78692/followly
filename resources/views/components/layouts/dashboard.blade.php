@@ -13,7 +13,7 @@
             'watchlist' => route('watchlist'),
             'collections' => route('collections.index'),
             'search' => route('search'),
-            'alerts' => route('alerts'),
+            'alerts' => route('radar'),
             'timeline' => route('timeline'),
             'discover' => route('discover'),
             'analytics' => route('analytics'),
@@ -39,7 +39,7 @@
             <flux:sidebar.item icon="folder" :href="$links['collections']" :current="request()->routeIs('collections.*')" wire:navigate>Collections</flux:sidebar.item>
             <flux:sidebar.item icon="rss" :href="route('feeds.index')" :current="request()->routeIs('feeds.*')" wire:navigate>Smart Feeds</flux:sidebar.item>
             <flux:sidebar.item icon="magnifying-glass" :href="$links['search']" :current="request()->routeIs('search')" wire:navigate>Search</flux:sidebar.item>
-            <livewire:notification-count variant="sidebar" :href="$links['alerts']" :current="request()->routeIs('alerts')" />
+            <livewire:notification-count variant="sidebar" :href="$links['alerts']" :current="request()->routeIs('radar')" />
             <flux:sidebar.item icon="clock" :href="$links['timeline']" :current="request()->routeIs('timeline')" wire:navigate>Timeline</flux:sidebar.item>
             <flux:sidebar.item icon="globe-alt" :href="$links['discover']" :current="request()->routeIs('discover')" wire:navigate>Discover</flux:sidebar.item>
             <flux:sidebar.item icon="user-group" :href="route('community')" :current="request()->routeIs('community*')" wire:navigate>Community</flux:sidebar.item>

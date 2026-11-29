@@ -112,39 +112,39 @@ it('pushes the alert only when push is on', function (bool $push) {
 
 it('lets users add, rename and delete keywords, up to 20', function () {
     $this->actingAs($this->user);
-    $page = Volt::test('alerts');
+    $page = Volt::test('radar');
 
-    $page->call('startAdd')->set('keyword', '  black   friday ')->call('saveKeyword')->assertHasNoErrors();
+    $page->call('startAdd')->set('keyword', '  black   friday ')->call('save')->assertHasNoErrors();
     expect($this->user->keywordAlerts()->pluck('target')->all())->toBe(['Giveaway', 'black friday']);
 
-    $page->call('startAdd')->set('keyword', 'black friday')->call('saveKeyword')->assertHasErrors('keyword');
+    $page->call('startAdd')->set('keyword', 'black friday')->call('save')->assertHasErrors('keyword');
 
     $giveaway = $this->user->keywordAlerts()->where('target', 'Giveaway')->first();
     $page->call('startRename', $giveaway->id)->assertSet('keyword', 'Giveaway')
-        ->set('keyword', 'black friday')->call('saveKeyword')->assertHasErrors('keyword')
-        ->set('keyword', 'Bitcoin')->call('saveKeyword')->assertHasNoErrors();
+        ->set('keyword', 'black friday')->call('save')->assertHasErrors('keyword')
+        ->set('keyword', 'Bitcoin')->call('save')->assertHasNoErrors();
     expect($giveaway->fresh()->target)->toBe('Bitcoin');
 
     foreach (range(3, 20) as $i) {
         $this->user->keywordAlerts()->create(['target' => "word {$i}"]);
     }
-    $page->call('startAdd')->set('keyword', 'one too many')->call('saveKeyword')->assertHasErrors('keyword');
+    $page->call('startAdd')->set('keyword', 'one too many')->call('save')->assertHasErrors('keyword');
     expect($this->user->keywordAlerts()->count())->toBe(20);
 
     // Renaming still works at the limit.
-    $page->call('startRename', $giveaway->id)->set('keyword', 'Ethereum')->call('saveKeyword')->assertHasNoErrors();
+    $page->call('startRename', $giveaway->id)->set('keyword', 'Ethereum')->call('save')->assertHasNoErrors();
 
-    $page->call('removeKeyword', $giveaway->id);
+    $page->call('remove', $giveaway->id);
     expect($this->user->keywordAlerts()->count())->toBe(19);
 
     $other = User::factory()->create()->keywordAlerts()->create(['target' => 'not mine']);
-    $page->call('removeKeyword', $other->id);
+    $page->call('remove', $other->id);
     expect($other->fresh())->not->toBeNull();
 });
 
 it('stops all alerts when the master switch is off', function () {
     $this->actingAs($this->user);
-    Volt::test('alerts')->assertSet('alertsEnabled', true)->set('alertsEnabled', false);
+    Volt::test('radar')->assertSet('alertsEnabled', true)->set('alertsEnabled', false);
     expect($this->user->fresh()->alerts_enabled)->toBeFalse();
 
     syncCaption($this->account, 'giveaway');
@@ -159,7 +159,7 @@ it('stops a keyword that is switched off and keeps the others', function () {
     $this->actingAs($this->user);
     $this->user->keywordAlerts()->create(['target' => 'iphone']);
 
-    Volt::test('alerts')->call('toggleKeyword', $this->user->keywordAlerts()->where('target', 'Giveaway')->value('id'));
+    Volt::test('radar')->call('toggle', $this->user->keywordAlerts()->where('target', 'Giveaway')->value('id'));
 
     syncCaption($this->account, 'giveaway only');
     $post = syncCaption($this->account, 'iphone giveaway');
@@ -168,20 +168,20 @@ it('stops a keyword that is switched off and keeps the others', function () {
         ->and(alerts($this->user)->first()->data)->toMatchArray(['post_id' => $post->id, 'keywords' => ['iphone']]);
 });
 
-it('lists only your own matched posts on Alert Posts', function () {
+it('lists only your own matched posts on Radar', function () {
     $other = User::factory()->create();
     $other->keywordAlerts()->create(['target' => 'bitcoin']);
 
     syncCaption($this->account, 'Giveaway for followers');
     syncCaption($this->account, 'Bitcoin is up');
 
-    $this->actingAs($this->user)->get(route('alerts'))->assertOk()
-        ->assertSee('Followly Alerts')
+    $this->actingAs($this->user)->get(route('radar'))->assertOk()
+        ->assertSee('Followly Radar')
         ->assertSee('Matched: Giveaway')
         ->assertSee('Giveaway for followers')
         ->assertDontSee('Bitcoin is up');
 
-    Volt::test('alerts')->set('tab', 'settings')->assertSee('Change notification preferences')->assertDontSee('Giveaway for followers');
+    Volt::test('radar')->set('tab', 'creators')->assertSee('Delivery preferences')->assertDontSee('Giveaway for followers');
 });
 
 it('filters the notifications center by type', function () {

@@ -20,7 +20,9 @@ Route::middleware('auth')->group(function () {
     Volt::route('search', 'search')->name('search');
     Volt::route('timeline', 'timeline')->name('timeline');
     Volt::route('notifications', 'notifications.index')->name('notifications');
-    Volt::route('alerts', 'alerts')->name('alerts');
+    Volt::route('radar', 'radar')->name('radar');
+    // Alerts became Followly Radar.
+    Route::redirect('alerts', 'radar', 301)->name('alerts');
     Volt::route('analytics', 'analytics')->name('analytics');
     Volt::route('settings', 'settings')->name('settings');
     // The short address shown on a watch while it waits for its pairing code.

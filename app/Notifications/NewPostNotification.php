@@ -19,6 +19,9 @@ class NewPostNotification extends Notification
      */
     public function __construct(public InfluencerAccount $account, public Collection $posts) {}
 
+    /** The push was held (quiet hours or the hourly cap), so the digest carries it. */
+    public bool $held = false;
+
     public function via(object $notifiable): array
     {
         return ['database'];
@@ -46,6 +49,7 @@ class NewPostNotification extends Notification
             'image' => $latest->images[0] ?? null,
             'permalink' => $latest->permalink,
             'published_at' => $latest->published_at?->toIso8601String(),
+            'held' => $this->held,
         ];
     }
 }

@@ -384,10 +384,10 @@ new #[Layout('components.layouts.dashboard')] #[Title('For You')] class extends 
             <section class="card p-4" aria-labelledby="keyword-alerts-heading">
                 <div class="flex items-center justify-between">
                     <flux:heading id="keyword-alerts-heading" size="sm">Keyword Alerts</flux:heading>
-                    <flux:link :href="route('alerts')" wire:navigate class="text-xs">Manage</flux:link>
+                    <flux:link :href="route('radar')" wire:navigate class="text-xs">Manage</flux:link>
                 </div>
                 @forelse ($this->alerts as $alert)
-                    <a href="{{ route('alerts') }}" wire:navigate wire:key="alert-{{ $alert->id }}" class="mt-2 flex items-center gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-zinc-50">
+                    <a href="{{ route('radar') }}" wire:navigate wire:key="alert-{{ $alert->id }}" class="mt-2 flex items-center gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-zinc-50">
                         <flux:icon.bell class="size-4 text-accent" />
                         <span class="flex-1 truncate font-medium">{{ $alert->target }}</span>
                         @unless ($alert->enabled)
@@ -396,7 +396,7 @@ new #[Layout('components.layouts.dashboard')] #[Title('For You')] class extends 
                     </a>
                 @empty
                     <flux:text class="mt-2 text-sm">Get alerted when a creator you follow mentions a keyword.</flux:text>
-                    <flux:button size="sm" class="mt-2" icon="plus" :href="route('alerts')" wire:navigate>Add keyword</flux:button>
+                    <flux:button size="sm" class="mt-2" icon="plus" :href="route('radar')" wire:navigate>Add keyword</flux:button>
                 @endforelse
             </section>
 
