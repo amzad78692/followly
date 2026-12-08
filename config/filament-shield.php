@@ -1,6 +1,10 @@
 <?php
 
 declare(strict_types=1);
+use App\Filament\Resources\AiUsage\AiUsageResource;
+use App\Filament\Resources\Collections\CollectionResource;
+use App\Filament\Resources\SmartFeeds\SmartFeedResource;
+use App\Filament\Resources\Topics\TopicResource;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
 use Filament\Pages\Dashboard;
 use Filament\Widgets\AccountWidget;
@@ -178,7 +182,12 @@ return [
             ],
         ],
         'exclude' => [
-            //
+            // These models have hand-written policies for site users (owner checks), or none;
+            // generating Shield policies for them would overwrite those on every deploy.
+            AiUsageResource::class,
+            CollectionResource::class,
+            SmartFeedResource::class,
+            TopicResource::class,
         ],
     ],
 
