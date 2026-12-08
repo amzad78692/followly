@@ -26,7 +26,6 @@ class InfluencerAccount extends Model
         'handle',
         'external_id',
         'url',
-        'via',
         'followers',
         'is_verified',
         'sync_status',

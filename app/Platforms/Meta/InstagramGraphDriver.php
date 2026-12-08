@@ -5,10 +5,10 @@ namespace App\Platforms\Meta;
 use App\Enums\Platform;
 use App\Enums\PostType;
 use App\Models\InfluencerAccount;
-use App\Platforms\Apify\InstagramDriver;
 use App\Platforms\Data\AccountData;
 use App\Platforms\Data\PostData;
 use App\Platforms\Driver;
+use App\Platforms\Exceptions\AccountNotFoundException;
 use App\Platforms\Exceptions\PlatformException;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -17,21 +17,16 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Instagram through the Graph API's Business Discovery, read via Followly's own Instagram Business account.
- * It only sees Business and Creator accounts; any other account is marked via = "apify" on its first
- * sync and is read through the Apify driver from then on. PlatformManager uses this driver only when
- * META_ACCESS_TOKEN and META_INSTAGRAM_USER_ID are set.
+ * It only sees Business and Creator accounts: personal accounts are reported as not found.
+ * Needs META_ACCESS_TOKEN and META_INSTAGRAM_USER_ID.
  */
 class InstagramGraphDriver extends Driver
 {
     use MetaRequests;
 
-    public const VIA_APIFY = 'apify';
-
     protected const CACHE_MINUTES = 10;
 
     protected const RESERVED = ['p', 'reel', 'reels', 'tv', 'explore', 'accounts', 'direct', 'stories'];
-
-    public function __construct(protected InstagramDriver $apify) {}
 
     public function platform(): Platform
     {
@@ -51,25 +46,19 @@ class InstagramGraphDriver extends Driver
             return null;
         }
 
-        return $this->toAccount($this->discover($handle)) ?? $this->apify->resolve($urlOrHandle);
+        return $this->toAccount($this->discover($handle));
     }
 
     public function fetchProfile(InfluencerAccount $account): AccountData
     {
-        if ($account->via !== self::VIA_APIFY && $profile = $this->toAccount($this->discover($account->handle))) {
-            return $profile;
-        }
-
-        return $this->apify->fetchProfile($this->useApify($account));
+        return $this->toAccount($this->discover($account->handle))
+            ?? throw AccountNotFoundException::for($this->platform(), $account->handle);
     }
 
     public function fetchRecentPosts(InfluencerAccount $account, ?CarbonInterface $since = null): Collection
     {
-        $profile = $account->via === self::VIA_APIFY ? null : $this->discover($account->handle);
-
-        if (! $profile) {
-            return $this->apify->fetchRecentPosts($this->useApify($account), $since);
-        }
+        $profile = $this->discover($account->handle)
+            ?? throw AccountNotFoundException::for($this->platform(), $account->handle);
 
         return collect($profile['media']['data'] ?? [])
             ->filter(fn ($media) => isset($media['id'], $media['timestamp']))
@@ -95,18 +84,6 @@ class InstagramGraphDriver extends Driver
             ->filter(fn (PostData $post) => ! $since || $post->publishedAt->gt($since))
             ->sortByDesc(fn (PostData $post) => $post->publishedAt)
             ->values();
-    }
-
-    /**
-     * shortcut: an account stays on Apify once marked, even if it later becomes a Creator account; clear `via` by hand to retry.
-     */
-    protected function useApify(InfluencerAccount $account): InfluencerAccount
-    {
-        if ($account->via !== self::VIA_APIFY) {
-            $account->forceFill(['via' => self::VIA_APIFY])->saveQuietly();
-        }
-
-        return $account;
     }
 
     protected function handleFromUrl(string $url): ?string
@@ -146,6 +123,10 @@ class InstagramGraphDriver extends Driver
      */
     protected function discover(string $handle): ?array
     {
+        if (! self::configured()) {
+            throw new PlatformException($this->platform(), 'META_ACCESS_TOKEN and META_INSTAGRAM_USER_ID are not set');
+        }
+
         $handle = strtolower(ltrim($handle, '@'));
         $limit = (int) config('platforms.posts_per_fetch');
 

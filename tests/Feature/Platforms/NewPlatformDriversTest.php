@@ -8,8 +8,8 @@ use App\Models\Influencer;
 use App\Models\InfluencerAccount;
 use App\Models\User;
 use App\Notifications\HealthAlert;
+use App\Platforms\Exceptions\AccountNotFoundException;
 use App\Platforms\Exceptions\PlatformException;
-use App\Platforms\Meta\InstagramGraphDriver;
 use App\Platforms\Meta\ThreadsDriver;
 use App\Platforms\PlatformManager;
 use App\Sync\SyncDispatcher;
@@ -185,12 +185,12 @@ it('renews the Threads token and emails admins when it cannot', function () {
 
 // Instagram through the Graph API
 
-it('keeps Instagram on Apify until the Meta keys are set', function () {
-    config(['services.meta.token' => null]);
-    expect(freshManager()->driver(Platform::Instagram))->not->toBeInstanceOf(InstagramGraphDriver::class);
+it('needs the Meta keys for Instagram', function () {
+    Http::fake();
 
-    config(['services.meta.token' => 'meta-token', 'services.meta.instagram_user_id' => '17841400000000000']);
-    expect(freshManager()->driver(Platform::Instagram))->toBeInstanceOf(InstagramGraphDriver::class);
+    expect(fn () => freshManager()->driver(Platform::Instagram)->resolve('https://www.instagram.com/bluebottle/'))
+        ->toThrow(PlatformException::class, 'META_ACCESS_TOKEN');
+    Http::assertNothingSent();
 });
 
 it('reads an Instagram creator through Business Discovery', function () {
@@ -221,23 +221,14 @@ it('reads an Instagram creator through Business Discovery', function () {
     Http::assertSent(fn (Request $request) => str_contains(urldecode($request->url()), 'business_discovery.username(bluebottle)') && $request['access_token'] === 'meta-token');
 });
 
-it('moves a personal Instagram account to Apify and keeps it there', function () {
+it('reports an Instagram account Business Discovery cannot read as not found', function () {
     config(['services.meta.token' => 'meta-token', 'services.meta.instagram_user_id' => '17841400000000000']);
-    apifyItems([[
-        'id' => '99', 'username' => 'personal', 'fullName' => 'Just Me', 'followersCount' => 120,
-        'latestPosts' => [['id' => 'p1', 'type' => 'Image', 'caption' => 'Hi', 'displayUrl' => 'https://cdn/p.jpg', 'timestamp' => '2026-11-27T10:00:00.000Z']],
-    ]]);
     Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['code' => 110, 'error_subcode' => 2207013, 'message' => 'Cannot find User']], 400)]);
 
     $account = InfluencerAccount::factory()->create(['platform' => Platform::Instagram, 'handle' => '@personal', 'external_id' => '99']);
-    $driver = freshManager()->driver(Platform::Instagram);
 
-    expect($driver->fetchProfile($account)->followers)->toBe(120)
-        ->and($account->fresh()->via)->toBe(InstagramGraphDriver::VIA_APIFY)
-        ->and($driver->fetchRecentPosts($account->fresh()))->toHaveCount(1);
-
-    // The second call skips the Graph API.
-    Http::assertSentCount(3);
+    expect(fn () => freshManager()->driver(Platform::Instagram)->fetchProfile($account))->toThrow(AccountNotFoundException::class);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'apify'));
 });
 
 // LinkedIn and Facebook through Apify

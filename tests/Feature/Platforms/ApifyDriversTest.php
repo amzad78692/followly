@@ -8,7 +8,6 @@ use App\Platforms\Exceptions\AccountNotFoundException;
 use App\Platforms\Exceptions\PlatformException;
 use App\Platforms\Exceptions\RateLimitedException;
 use App\Platforms\PlatformManager;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -32,46 +31,31 @@ function fakeApify(array $items, array $run = []): void
     ]);
 }
 
-function instagramProfile(): array
+function tiktokVideo(): array
 {
     return [
-        'id' => '2278169415',
-        'username' => 'mrbeast',
-        'fullName' => 'MrBeast',
-        'biography' => 'I want to make the world a better place',
-        'externalUrls' => [['url' => 'https://www.youtube.com/@mrbeast']],
-        'followersCount' => 65000000,
-        'verified' => true,
-        'profilePicUrl' => 'https://cdn.instagram.com/small.jpg',
-        'profilePicUrlHD' => 'https://cdn.instagram.com/hd.jpg',
-        'latestPosts' => [
-            ['id' => '1', 'type' => 'Image', 'shortCode' => 'AAA', 'caption' => 'Old one', 'url' => 'https://www.instagram.com/p/AAA/', 'displayUrl' => 'https://cdn/1.jpg', 'likesCount' => 10, 'commentsCount' => 2, 'timestamp' => '2026-09-01T10:00:00.000Z'],
-            ['id' => '2', 'type' => 'Sidecar', 'shortCode' => 'BBB', 'caption' => 'Carousel', 'url' => 'https://www.instagram.com/p/BBB/', 'displayUrl' => 'https://cdn/2.jpg', 'images' => ['https://cdn/2a.jpg', 'https://cdn/2b.jpg'], 'likesCount' => -1, 'commentsCount' => 5, 'timestamp' => '2026-10-26T10:00:00.000Z'],
-            ['id' => '3', 'type' => 'Video', 'shortCode' => 'CCC', 'caption' => 'Reel', 'url' => 'https://www.instagram.com/p/CCC/', 'displayUrl' => 'https://cdn/3.jpg', 'videoDuration' => 31.6, 'videoViewCount' => 9000, 'likesCount' => 300, 'commentsCount' => 7, 'timestamp' => '2026-10-27T10:00:00.000Z'],
-        ],
+        'id' => '7300000000000000001', 'text' => 'Newest', 'createTimeISO' => '2026-10-27T12:00:00.000Z',
+        'videoMeta' => ['duration' => 58, 'coverUrl' => 'https://cdn/tt1.jpg'],
+        'authorMeta' => ['id' => '6614519312189947909', 'name' => 'mrbeast', 'nickName' => 'MrBeast', 'verified' => true, 'fans' => 110000000],
     ];
 }
 
-it('resolves an Instagram profile and logs the run cost', function () {
-    fakeApify([instagramProfile()]);
+it('resolves a profile and logs the run cost', function () {
+    fakeApify([tiktokVideo()]);
 
-    $account = app(PlatformManager::class)->driver('instagram')->resolve('https://www.instagram.com/mrbeast/?hl=en');
+    $account = app(PlatformManager::class)->driver('tiktok')->resolve('https://www.tiktok.com/@mrbeast');
 
-    expect($account->platform)->toBe(Platform::Instagram)
-        ->and($account->externalId)->toBe('2278169415')
+    expect($account->platform)->toBe(Platform::TikTok)
+        ->and($account->externalId)->toBe('6614519312189947909')
         ->and($account->handle)->toBe('mrbeast')
-        ->and($account->name)->toBe('MrBeast')
-        ->and($account->followers)->toBe(65000000)
-        ->and($account->isVerified)->toBeTrue()
-        ->and($account->avatarUrl)->toBe('https://cdn.instagram.com/hd.jpg')
-        ->and($account->links)->toBe(['https://www.youtube.com/@mrbeast']);
+        ->and($account->followers)->toBe(110000000);
 
-    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'acts/apify~instagram-profile-scraper/runs?waitForFinish=1')
-        && $request['usernames'] === ['mrbeast']
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'acts/clockworks~tiktok-scraper/runs?waitForFinish=1')
+        && $request['profiles'] === ['mrbeast']
         && $request->hasHeader('Authorization', 'Bearer apify-test'));
 
     $run = ApifyRun::sole();
-    expect($run->platform)->toBe(Platform::Instagram)
+    expect($run->platform)->toBe(Platform::TikTok)
         ->and($run->run_id)->toBe('run-1')
         ->and($run->status)->toBe('SUCCEEDED')
         ->and($run->items_count)->toBe(1)
@@ -80,13 +64,13 @@ it('resolves an Instagram profile and logs the run cost', function () {
 });
 
 it('logs pay-per-event charges that usageTotalUsd does not show yet', function () {
-    fakeApify([instagramProfile()], [
+    fakeApify([tiktokVideo()], [
         'usageTotalUsd' => 0,
         'pricingInfo' => ['pricingModel' => 'PAY_PER_EVENT', 'pricingPerEvent' => ['actorChargeEvents' => ['profile' => ['eventPriceUsd' => 0.0026]]]],
         'chargedEventCounts' => ['profile' => 2, 'unpriced' => 5],
     ]);
 
-    app(PlatformManager::class)->driver('instagram')->resolve('mrbeast');
+    app(PlatformManager::class)->driver('tiktok')->resolve('mrbeast');
 
     expect(ApifyRun::sole()->usage_usd)->toBe(0.0052);
 });
@@ -104,27 +88,6 @@ it('fills in the cost of recent runs once Apify has charged them', function () {
     expect($pending->fresh()->usage_usd)->toBe(0.0012)
         ->and($old->fresh()->usage_usd)->toBe(0.0);
     Http::assertSentCount(1);
-});
-
-it('maps Instagram posts and reuses the run for the profile', function () {
-    fakeApify([instagramProfile()]);
-    $driver = app(PlatformManager::class)->driver('instagram');
-    $account = InfluencerAccount::make(['platform' => Platform::Instagram, 'handle' => '@mrbeast']);
-
-    $posts = $driver->fetchRecentPosts($account, CarbonImmutable::parse('2026-10-01'));
-    $driver->fetchProfile($account);
-
-    expect($posts->pluck('externalId')->all())->toBe(['3', '2'])
-        ->and($posts[0]->type)->toBe(PostType::Video)
-        ->and($posts[0]->durationSeconds)->toBe(32)
-        ->and($posts[0]->metrics)->toBe(['views' => 9000, 'likes' => 300, 'comments' => 7])
-        ->and($posts[1]->type)->toBe(PostType::Carousel)
-        ->and($posts[1]->images)->toBe(['https://cdn/2a.jpg', 'https://cdn/2b.jpg'])
-        ->and($posts[1]->metrics)->toBe(['comments' => 5])
-        ->and($posts[1]->permalink)->toBe('https://www.instagram.com/p/BBB/');
-
-    // One run (start + dataset) for both calls.
-    Http::assertSentCount(2);
 });
 
 it('does not run an actor for links without a username', function (string $platform, string $url) {
@@ -227,10 +190,10 @@ it('polls slow runs until they finish', function () {
         'api.apify.com/v2/actor-runs/run-1*' => Http::sequence()
             ->push(['data' => ['id' => 'run-1', 'status' => 'RUNNING', 'defaultDatasetId' => 'ds-1']])
             ->push(['data' => ['id' => 'run-1', 'status' => 'SUCCEEDED', 'defaultDatasetId' => 'ds-1', 'usageTotalUsd' => 0.05]]),
-        'api.apify.com/v2/datasets/ds-1/items*' => Http::response([instagramProfile()]),
+        'api.apify.com/v2/datasets/ds-1/items*' => Http::response([tiktokVideo()]),
     ]);
 
-    expect(app(PlatformManager::class)->driver('instagram')->resolve('@mrbeast')?->handle)->toBe('mrbeast')
+    expect(app(PlatformManager::class)->driver('tiktok')->resolve('@mrbeast')?->handle)->toBe('mrbeast')
         ->and(ApifyRun::sole()->usage_usd)->toBe(0.05);
 
     Http::assertSentCount(4);
@@ -243,7 +206,7 @@ it('aborts runs that pass the timeout', function () {
         'api.apify.com/v2/actor-runs/run-1/abort' => Http::response(['data' => ['id' => 'run-1', 'status' => 'ABORTING']]),
     ]);
 
-    expect(fn () => app(PlatformManager::class)->driver('instagram')->resolve('@mrbeast'))
+    expect(fn () => app(PlatformManager::class)->driver('tiktok')->resolve('@mrbeast'))
         ->toThrow(PlatformException::class, 'did not finish');
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'actor-runs/run-1/abort'));

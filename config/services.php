@@ -49,7 +49,6 @@ return [
         'monthly_budget_usd' => (float) env('APIFY_MONTHLY_BUDGET_USD', 0),
         // One actor per platform; each returns the profile and its recent posts.
         'actors' => [
-            'instagram' => env('APIFY_INSTAGRAM_ACTOR', 'apify/instagram-profile-scraper'),
             'tiktok' => env('APIFY_TIKTOK_ACTOR', 'clockworks/tiktok-scraper'),
             'x' => env('APIFY_X_ACTOR', 'apidojo/tweet-scraper'),
             'linkedin' => env('APIFY_LINKEDIN_ACTOR', 'harvestapi/linkedin-profile-posts'),
@@ -58,7 +57,7 @@ return [
     ],
 
     // Meta Graph API. Instagram uses Business Discovery through Followly's own Instagram Business
-    // account; leave the token empty to keep Instagram on Apify. A System User token does not expire.
+    // account; Instagram needs both values. A System User token does not expire.
     'meta' => [
         'graph_version' => env('META_GRAPH_VERSION', 'v27.0'),
         'token' => env('META_ACCESS_TOKEN'),

@@ -4,7 +4,6 @@ namespace App\Platforms;
 
 use App\Enums\Platform;
 use App\Platforms\Apify\FacebookDriver;
-use App\Platforms\Apify\InstagramDriver;
 use App\Platforms\Apify\LinkedInDriver;
 use App\Platforms\Apify\TikTokDriver;
 use App\Platforms\Apify\XDriver;
@@ -28,7 +27,7 @@ class PlatformManager
     /** @var array<string, class-string<PlatformDriver>|PlatformDriver> */
     protected array $drivers = [
         'youtube' => YouTubeDriver::class,
-        'instagram' => InstagramDriver::class,
+        'instagram' => InstagramGraphDriver::class,
         'tiktok' => TikTokDriver::class,
         'x' => XDriver::class,
         'facebook' => FacebookDriver::class,
@@ -38,12 +37,7 @@ class PlatformManager
         'apple_podcasts' => ApplePodcastsDriver::class,
     ];
 
-    public function __construct(protected Container $container)
-    {
-        if (InstagramGraphDriver::configured()) {
-            $this->drivers['instagram'] = InstagramGraphDriver::class;
-        }
-    }
+    public function __construct(protected Container $container) {}
 
     public function driver(Platform|string $platform): PlatformDriver
     {

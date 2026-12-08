@@ -265,7 +265,7 @@ it('shows the dashboard widgets', function () {
     User::factory()->count(2)->create();
     InfluencerAccount::factory()->create(['sync_status' => SyncStatus::Failed]);
     Post::factory()->create();
-    ApifyRun::create(['actor' => 'apify/instagram-profile-scraper', 'status' => 'SUCCEEDED', 'usage_usd' => 4.5]);
+    ApifyRun::create(['actor' => 'clockworks/tiktok-scraper', 'status' => 'SUCCEEDED', 'usage_usd' => 4.5]);
     config(['services.apify.monthly_budget_usd' => 10]);
 
     Livewire::test(StatsOverview::class)

@@ -6,7 +6,7 @@
 
 **Data sources:**
 - Official APIs: YouTube (already live), Instagram, Threads, Apple Podcasts, Spotify.
-- Apify: **X, TikTok, LinkedIn and Facebook** (Facebook moves to the Graph API only if Meta approves PPCA), plus personal Instagram accounts that the official API cannot read. Instagram moves off Apify once its official driver works.
+- Apify: **X, TikTok, LinkedIn and Facebook** (Facebook moves to the Graph API only if Meta approves PPCA). Instagram is fully off Apify (2026-12-08).
 
 **Reuse, do not rebuild:** `PlatformDriver` contract and `PlatformManager`, `SyncAccountProfile` / `SyncAccountPosts` jobs, `SmartLink`, `SmartFeed`, `TrendingRanker`, `GlobalSearch`, `KeywordAlert` + `KeywordAlertNotification`, `Collection` (already has `is_public` and `share_token`), `influencer-analytics`, `influencer-timeline`, `CreatorReport`, the gold theme and the Phase A layout, inline SVG charts (no chart library).
 
@@ -53,7 +53,7 @@ This is the most important part of the plan. Most platforms do **not** let an ap
 - [x] **TikTok:** stays on Apify (the official API cannot read creators who have not connected their account).
 - [x] **LinkedIn:** use Apify (no official way to read other people's posts).
 - [x] **Facebook:** apply for PPCA, but build on Apify first so Facebook works without waiting for Meta. Switch to the Graph API only if PPCA is approved; if refused, stay on Apify.
-- [x] **Instagram:** move to Business Discovery for Business and Creator accounts; personal accounts (and any account Business Discovery cannot read) keep syncing through Apify.
+- [x] **Instagram:** move to Business Discovery for Business and Creator accounts; personal accounts are not supported (the Apify fallback was removed on 2026-12-08).
 - [ ] **Apple Podcasts and Spotify:** these are podcasts and music, not posts. Agree that an episode is a post (`type = episode`), and that "followers" is empty for Apple and comes from Spotify only for artists.
 - [x] **AI provider:** OpenAI API. A small, cheap model for per-post topic tags and short summaries (high volume), a stronger model for the Daily Briefing and Compare takeaway. Model names live in `.env` (`OPENAI_SMALL_MODEL`, `OPENAI_LARGE_MODEL`), picked from OpenAI's current list when building. Monthly budget cap `OPENAI_MONTHLY_BUDGET_USD`, like `APIFY_MONTHLY_BUDGET_USD`.
 - [x] **Community Feeds scope:** topic feeds built from creator posts only. User posts, polls, comments and contributor points from the mockup are out of Phase 3.
@@ -108,8 +108,8 @@ Each driver implements the existing `PlatformDriver` contract (`resolve`, `fetch
 
 ### Drivers
 
-- [x] **Instagram** (`Meta\InstagramGraphDriver`): Business Discovery, used only when `META_ACCESS_TOKEN` and `META_INSTAGRAM_USER_ID` are set; otherwise Instagram stays on Apify
-- [x] Personal Instagram accounts: when Business Discovery cannot read an account it is marked `influencer_accounts.via = apify` and syncs through the Apify Instagram driver from then on (tested)
+- [x] **Instagram** (`Meta\InstagramGraphDriver`): Business Discovery, needs `META_ACCESS_TOKEN` and `META_INSTAGRAM_USER_ID` (verified live on 2026-12-08)
+- [x] ~~Personal Instagram accounts through Apify~~: removed on 2026-12-08; accounts Business Discovery cannot read are reported as not found, and the `via` column is dropped
 - [x] **Threads** (`Meta\ThreadsDriver`): `profile_lookup` (followers, verified, bio) and `profile_posts`. Meta gives no likes or replies on other people's posts, so Threads posts have no metrics
 - [x] **Facebook** (`Apify\FacebookDriver`, actor `apify/facebook-posts-scraper`): pages and public profiles. The actor gives no follower count, and a page with no recent posts is not found
 - [ ] **Facebook Graph** (only if PPCA is approved): page lookup, page fields, `/posts` with reactions and comments summaries; then switch Facebook from Apify to it

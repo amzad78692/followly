@@ -128,24 +128,24 @@ it('batches Apify accounts into one job per batch', function () {
     config(['platforms.sync.apify_batch_size' => 2]);
 
     foreach (['a', 'b', 'c'] as $handle) {
-        trackedAccount(Platform::Instagram, $handle);
+        trackedAccount(Platform::TikTok, $handle);
     }
 
-    app(SyncDispatcher::class)->posts([Platform::Instagram]);
+    app(SyncDispatcher::class)->posts([Platform::TikTok]);
 
     Queue::assertPushed(SyncApifyBatch::class, 2);
-    Queue::assertPushed(SyncApifyBatch::class, fn (SyncApifyBatch $job) => $job->platform === Platform::Instagram && count($job->accountIds) === 2);
+    Queue::assertPushed(SyncApifyBatch::class, fn (SyncApifyBatch $job) => $job->platform === Platform::TikTok && count($job->accountIds) === 2);
 });
 
-it('syncs a batch of Instagram accounts with one actor run', function () {
+it('syncs a batch of TikTok accounts with one actor run', function () {
     config(['services.apify.token' => 'apify-test']);
-    $one = trackedAccount(Platform::Instagram, 'one');
-    $two = trackedAccount(Platform::Instagram, 'Two');
-    $gone = trackedAccount(Platform::Instagram, 'gone');
+    $one = trackedAccount(Platform::TikTok, 'one');
+    $two = trackedAccount(Platform::TikTok, 'Two');
+    $gone = trackedAccount(Platform::TikTok, 'gone');
 
     $item = fn (string $username, string $postId) => [
-        'id' => "id-{$username}", 'username' => $username, 'fullName' => ucfirst($username), 'followersCount' => 500,
-        'latestPosts' => [['id' => $postId, 'type' => 'Image', 'displayUrl' => "https://cdn/{$postId}.jpg", 'timestamp' => '2026-10-27T10:00:00.000Z']],
+        'id' => $postId, 'createTimeISO' => '2026-10-27T10:00:00.000Z', 'videoMeta' => ['coverUrl' => "https://cdn/{$postId}.jpg"],
+        'authorMeta' => ['id' => "id-{$username}", 'name' => $username, 'nickName' => ucfirst($username), 'fans' => 500],
     ];
 
     Http::fake([
@@ -153,9 +153,9 @@ it('syncs a batch of Instagram accounts with one actor run', function () {
         'api.apify.com/v2/datasets/ds-1/items*' => Http::response([$item('one', 'p1'), $item('two', 'p2')]),
     ]);
 
-    SyncApifyBatch::dispatch(Platform::Instagram, [$one->id, $two->id, $gone->id]);
+    SyncApifyBatch::dispatch(Platform::TikTok, [$one->id, $two->id, $gone->id]);
 
-    Http::assertSent(fn (Request $request) => ($request['usernames'] ?? null) === ['one', 'two', 'gone']);
+    Http::assertSent(fn (Request $request) => ($request['profiles'] ?? null) === ['one', 'two', 'gone']);
     Http::assertSentCount(2);
 
     expect($one->fresh())->followers->toBe(500)->sync_status->toBe(SyncStatus::Synced)
@@ -168,7 +168,7 @@ it('pauses Apify syncs and emails admins once when the budget is reached', funct
     Queue::fake();
     Notification::fake();
     config(['services.apify.monthly_budget_usd' => 1.0]);
-    ApifyRun::create(['actor' => 'apify/instagram-profile-scraper', 'status' => 'SUCCEEDED', 'usage_usd' => 1.2]);
+    ApifyRun::create(['actor' => 'clockworks/tiktok-scraper', 'status' => 'SUCCEEDED', 'usage_usd' => 1.2]);
     $admin = Admin::create(['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'secret-password']);
 
     trackedAccount(Platform::YouTube, 'chef');
