@@ -47,8 +47,8 @@ function fakeOpenAi(array ...$answers): void
 beforeEach(function () {
     config([
         'services.openai.key' => 'test-key',
-        'services.openai.models' => ['small' => 'gpt-5-mini', 'large' => 'gpt-5'],
-        'services.openai.prices' => ['gpt-5-mini' => [0.25, 2.0], 'gpt-5' => [1.25, 10.0]],
+        'services.openai.models' => ['small' => 'gpt-6.1-terra', 'large' => 'gpt-6.2-sol'],
+        'services.openai.prices' => ['gpt-6.1-terra' => [0.25, 2.0], 'gpt-6.2-sol' => [1.25, 10.0]],
         'services.openai.monthly_budget_usd' => 0,
     ]);
 });
@@ -61,12 +61,12 @@ describe('client', function () {
         expect(app(OpenAI::class)->json('small', 'Say ok', 'hi', 'ok', $schema))->toBe(['ok' => true])
             ->and(app(OpenAI::class)->json('small', 'Say ok', 'hi', 'ok', $schema))->toBe(['ok' => false]);
 
-        Http::assertSent(fn (Request $request) => $request['model'] === 'gpt-5-mini'
+        Http::assertSent(fn (Request $request) => $request['model'] === 'gpt-6.1-terra'
             && $request['response_format']['json_schema']['schema'] === $schema
             && $request->hasHeader('Authorization', 'Bearer test-key'));
 
         $usage = AiUsage::sole();
-        expect($usage->model)->toBe('gpt-5-mini')
+        expect($usage->model)->toBe('gpt-6.1-terra')
             ->and($usage->input_tokens)->toBe(2000)
             ->and($usage->output_tokens)->toBe(1000)
             ->and((float) $usage->cost_usd)->toBe(0.0025); // 2 × (1000 × 0.25 + 500 × 2) / 1M
@@ -88,7 +88,7 @@ describe('client', function () {
         $settings->paused = false;
         $settings->save();
         config(['services.openai.monthly_budget_usd' => 1]);
-        AiUsage::create(['date' => today(), 'model' => 'gpt-5', 'cost_usd' => 1.5]);
+        AiUsage::create(['date' => today(), 'model' => 'gpt-6.2-sol', 'cost_usd' => 1.5]);
         expect($ai())->toBeNull();
 
         Http::assertNothingSent();
@@ -112,7 +112,7 @@ it('lets admins see AI spend and pause AI', function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(Admin::factory()->create(), 'admin');
     config(['services.openai.monthly_budget_usd' => 20]);
-    AiUsage::create(['date' => today(), 'model' => 'gpt-5', 'cost_usd' => 3.5]);
+    AiUsage::create(['date' => today(), 'model' => 'gpt-6.2-sol', 'cost_usd' => 3.5]);
 
     Livewire::test(AiControls::class)
         ->assertSee('$3.50 of $20.00 budget')

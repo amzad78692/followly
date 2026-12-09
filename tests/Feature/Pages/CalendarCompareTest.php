@@ -138,7 +138,7 @@ describe('compare', function () {
     });
 
     it('caches the AI takeaway per creator set and period and hides it when AI is off', function () {
-        config(['services.openai.key' => 'test-key', 'services.openai.models' => ['small' => 'gpt-5-mini', 'large' => 'gpt-5'], 'services.openai.monthly_budget_usd' => 0]);
+        config(['services.openai.key' => 'test-key', 'services.openai.models' => ['small' => 'gpt-6.1-terra', 'large' => 'gpt-6.2-sol'], 'services.openai.monthly_budget_usd' => 0]);
         Http::fake(['api.openai.com/*' => Http::response([
             'choices' => [['message' => ['content' => json_encode(['takeaway' => 'Tube posts twice as often.'])]]],
             'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5],
@@ -148,7 +148,7 @@ describe('compare', function () {
         Volt::test('compare', ['creators' => $ids])->set('loadTakeaway', true)->assertSee('Tube posts twice as often.');
         Volt::test('compare', ['creators' => array_reverse($ids)])->set('loadTakeaway', true)->assertSee('Tube posts twice as often.');
         Http::assertSentCount(1);
-        Http::assertSent(fn ($request) => $request['model'] === 'gpt-5');
+        Http::assertSent(fn ($request) => $request['model'] === 'gpt-6.2-sol');
 
         Volt::test('compare', ['creators' => $ids, 'period' => 90])->set('loadTakeaway', true);
         Http::assertSentCount(2);

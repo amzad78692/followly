@@ -77,13 +77,13 @@ return [
         'timeout_seconds' => (int) env('OPENAI_TIMEOUT_SECONDS', 60),
         // Small model for tagging posts, larger one for briefings.
         'models' => [
-            'small' => env('OPENAI_SMALL_MODEL', 'gpt-5-mini'),
-            'large' => env('OPENAI_LARGE_MODEL', 'gpt-5'),
+            'small' => env('OPENAI_SMALL_MODEL', 'gpt-6.1-terra'),
+            'large' => env('OPENAI_LARGE_MODEL', 'gpt-6.2-sol'),
         ],
         // USD per million tokens [input, output], for the spend log. Unknown models count as free.
         'prices' => [
-            env('OPENAI_SMALL_MODEL', 'gpt-5-mini') => [(float) env('OPENAI_SMALL_INPUT_PRICE', 0.25), (float) env('OPENAI_SMALL_OUTPUT_PRICE', 2.00)],
-            env('OPENAI_LARGE_MODEL', 'gpt-5') => [(float) env('OPENAI_LARGE_INPUT_PRICE', 1.25), (float) env('OPENAI_LARGE_OUTPUT_PRICE', 10.00)],
+            env('OPENAI_SMALL_MODEL', 'gpt-6.1-terra') => [(float) env('OPENAI_SMALL_INPUT_PRICE', 1.00), (float) env('OPENAI_SMALL_OUTPUT_PRICE', 5.00)],
+            env('OPENAI_LARGE_MODEL', 'gpt-6.2-sol') => [(float) env('OPENAI_LARGE_INPUT_PRICE', 2.00), (float) env('OPENAI_LARGE_OUTPUT_PRICE', 10.00)],
         ],
         // Monthly spend in USD; when reached, AI calls stop until next month and admins get an email. 0 for no limit.
         'monthly_budget_usd' => (float) env('OPENAI_MONTHLY_BUDGET_USD', 0),
