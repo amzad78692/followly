@@ -53,6 +53,8 @@ return [
             'x' => env('APIFY_X_ACTOR', 'apidojo/tweet-scraper'),
             'linkedin' => env('APIFY_LINKEDIN_ACTOR', 'harvestapi/linkedin-profile-posts'),
             'facebook' => env('APIFY_FACEBOOK_ACTOR', 'apify/facebook-posts-scraper'),
+            'threads' => env('APIFY_THREADS_ACTOR', 'automation-lab/threads-scraper'),
+            'spotify' => env('APIFY_SPOTIFY_ACTOR', 'foxlabs/spotify-podcast-scraper'),
         ],
     ],
 
@@ -64,12 +66,6 @@ return [
         'instagram_user_id' => env('META_INSTAGRAM_USER_ID'),
     ],
 
-    // Threads API (profile discovery). Long-lived tokens last 60 days; threads:refresh-token renews them.
-    'threads' => [
-        'token' => env('THREADS_ACCESS_TOKEN'),
-    ],
-
-    // Spotify Web API, client credentials. Podcast shows and episodes only: artist follower counts were removed in 2026.
     // OpenAI (App\AI\OpenAI). No key, a reached budget or the admin pause switch turns AI off; the app works without it.
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
@@ -87,12 +83,6 @@ return [
         ],
         // Monthly spend in USD; when reached, AI calls stop until next month and admins get an email. 0 for no limit.
         'monthly_budget_usd' => (float) env('OPENAI_MONTHLY_BUDGET_USD', 0),
-    ],
-
-    'spotify' => [
-        'client_id' => env('SPOTIFY_CLIENT_ID'),
-        'client_secret' => env('SPOTIFY_CLIENT_SECRET'),
-        'market' => env('SPOTIFY_MARKET', 'US'),
     ],
 
     // Push to watches and phones. A provider left empty is skipped.

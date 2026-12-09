@@ -101,8 +101,8 @@ Each driver implements the existing `PlatformDriver` contract (`resolve`, `fetch
 - [x] Per-platform rate limit, sync minutes and max in `.env.example` and `config/platforms.php`
 - [x] Bare usernames are only guessed on YouTube, Instagram, TikTok, X and Threads (`Platform::guessesHandle`); LinkedIn and Facebook guesses would each cost an Apify run, podcasts have no usernames
 - [x] Shared `Driver::getJson()` (throttle, retries, 404 → not found, 429 → rate limited) and `Meta\MetaRequests` (reads Meta's 400 errors: bad token throws, rate limit throws, anything else = account cannot be read)
-- [x] Threads token renewal: `threads:refresh-token` runs weekly, stores the new token, emails admins if it fails. Instagram uses a Meta System User token, which does not expire
-- [x] Daily profile refresh (`platforms:sync profiles`) now also covers Instagram (Graph), Threads, Spotify and Apple Podcasts
+- [x] ~~Threads token renewal~~: removed on 2026-12-09 when Threads moved to Apify (Meta App Review needs a registered company). Instagram uses a Meta System User token, which does not expire
+- [x] Daily profile refresh (`platforms:sync profiles`) now also covers Instagram (Graph) and Apple Podcasts; Apify runs return the profile with every post sync
 - [x] Platform icons for the new platforms
 - [x] Tests with recorded API responses for every driver (`tests/Feature/Platforms/NewPlatformDriversTest.php`)
 
@@ -110,11 +110,11 @@ Each driver implements the existing `PlatformDriver` contract (`resolve`, `fetch
 
 - [x] **Instagram** (`Meta\InstagramGraphDriver`): Business Discovery, needs `META_ACCESS_TOKEN` and `META_INSTAGRAM_USER_ID` (verified live on 2026-12-08)
 - [x] ~~Personal Instagram accounts through Apify~~: removed on 2026-12-08; accounts Business Discovery cannot read are reported as not found, and the `via` column is dropped
-- [x] **Threads** (`Meta\ThreadsDriver`): `profile_lookup` (followers, verified, bio) and `profile_posts`. Meta gives no likes or replies on other people's posts, so Threads posts have no metrics
+- [x] **Threads** (`Apify\ThreadsDriver`, actor `automation-lab/threads-scraper`): moved off the Threads API on 2026-12-09, because `threads_profile_discovery` needs Meta App Review and that needs a registered company. Followers, verified, bio, and posts with likes, replies and reposts; replies and reposts are left out
 - [x] **Facebook** (`Apify\FacebookDriver`, actor `apify/facebook-posts-scraper`): pages and public profiles. The actor gives no follower count, and a page with no recent posts is not found
 - [ ] **Facebook Graph** (only if PPCA is approved): page lookup, page fields, `/posts` with reactions and comments summaries; then switch Facebook from Apify to it
 - [x] **Apple Podcasts** (`ApplePodcasts\ApplePodcastsDriver`): one iTunes Lookup call returns the show and its latest episodes (no RSS parsing needed). Apple publishes no follower or play counts
-- [x] **Spotify** (`Spotify\SpotifyDriver`): podcast shows and episodes. Artists dropped: Spotify removed artist followers and popularity in February 2026. New Development Mode apps need a Spotify Premium owner
+- [x] **Spotify** (`Apify\SpotifyDriver`, actor `foxlabs/spotify-podcast-scraper`): moved off the Web API on 2026-12-09 (it needs the app owner on Spotify Premium). Podcast shows found by link, episodes with date and duration; no follower counts
 - [x] **TikTok**: stays on `Apify\TikTokDriver`, no change
 - [x] **LinkedIn** (`Apify\LinkedInDriver`, actor `harvestapi/linkedin-profile-posts`, no cookies, about $1.50 per 1,000 posts): personal profiles. No follower count; company pages need a second actor (`harvestapi/linkedin-company-posts`), add when asked
 - [x] **X**: stays on Apify, no change

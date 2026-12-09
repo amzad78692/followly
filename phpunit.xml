@@ -34,9 +34,6 @@
         <env name="YOUTUBE_API_KEY" value=""/>
         <env name="META_ACCESS_TOKEN" value=""/>
         <env name="META_INSTAGRAM_USER_ID" value=""/>
-        <env name="THREADS_ACCESS_TOKEN" value=""/>
-        <env name="SPOTIFY_CLIENT_ID" value=""/>
-        <env name="SPOTIFY_CLIENT_SECRET" value=""/>
         <env name="OPENAI_API_KEY" value=""/>
     </php>
 </phpunit>

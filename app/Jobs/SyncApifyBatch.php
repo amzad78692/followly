@@ -18,7 +18,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Collection;
 
 /**
- * Sync many TikTok, X, LinkedIn or Facebook accounts with one actor run. The run returns profiles
+ * Sync many TikTok, X, LinkedIn, Facebook, Threads or Spotify accounts with one actor run. The run returns profiles
  * and posts together, so this updates followers, the daily snapshot and posts at once.
  */
 class SyncApifyBatch implements ShouldBeUnique, ShouldQueue

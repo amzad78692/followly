@@ -9,7 +9,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 
 /**
- * Meta's Graph APIs (Instagram, Threads) answer "not found" and "not a business account" with HTTP 400,
+ * Meta's Graph API (Instagram Business Discovery) answers "not found" and "not a business account" with HTTP 400,
  * so errors are read from the body: a bad token or a rate limit throws, anything else about the
  * account means it cannot be read and returns null.
  *
@@ -47,7 +47,7 @@ trait MetaRequests
             throw new PlatformException($this->platform(), 'the access token is invalid or expired: '.$response->json('error.message'), 401);
         }
 
-        // Missing permission or access tier (e.g. Threads profile discovery before App Review): the account may exist, so not "not found".
+        // Missing permission or access tier (e.g. a permission still waiting on App Review): the account may exist, so not "not found".
         if ($code === 10 || ($code >= 200 && $code <= 299)) {
             throw new PlatformException($this->platform(), 'the app does not have access to this yet (Meta App Review may be needed): '.$response->json('error.message'), 403);
         }

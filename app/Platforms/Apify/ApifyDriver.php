@@ -62,13 +62,13 @@ abstract class ApifyDriver extends Driver
 
     public function fetchProfile(InfluencerAccount $account): AccountData
     {
-        return $this->toAccount($this->items($account->handle))
-            ?? throw AccountNotFoundException::for($this->platform(), $account->handle);
+        return $this->toAccount($this->items($this->accountKey($account)))
+            ?? throw AccountNotFoundException::for($this->platform(), $this->accountKey($account));
     }
 
     public function fetchRecentPosts(InfluencerAccount $account, ?CarbonInterface $since = null): Collection
     {
-        return $this->newestFirst($this->toPosts($this->items($account->handle)))
+        return $this->newestFirst($this->toPosts($this->items($this->accountKey($account))))
             ->filter(fn (PostData $post) => ! $since || $post->publishedAt->gt($since))
             ->values();
     }
@@ -82,7 +82,7 @@ abstract class ApifyDriver extends Driver
      */
     public function fetchMany(Collection $accounts): Collection
     {
-        $handles = $accounts->map(fn (InfluencerAccount $account) => $this->key($account->handle))->unique();
+        $handles = $accounts->map(fn (InfluencerAccount $account) => $this->key($this->accountKey($account)))->unique();
 
         // Handles looked up in the last few minutes (e.g. on the Add page) need no new run.
         $items = $handles->mapWithKeys(fn (string $handle) => [$handle => Cache::get($this->cacheKey($handle))])->filter()->all();
@@ -93,10 +93,18 @@ abstract class ApifyDriver extends Driver
         }
 
         return $accounts->mapWithKeys(function (InfluencerAccount $account) use ($items) {
-            $own = $items[$this->key($account->handle)] ?? [];
+            $own = $items[$this->key($this->accountKey($account))] ?? [];
 
             return [$account->id => ['profile' => $this->toAccount($own), 'posts' => $this->newestFirst($this->toPosts($own))]];
         });
+    }
+
+    /**
+     * What the actor looks an account up by: its handle, unless a platform needs something else.
+     */
+    protected function accountKey(InfluencerAccount $account): string
+    {
+        return $account->handle;
     }
 
     /**

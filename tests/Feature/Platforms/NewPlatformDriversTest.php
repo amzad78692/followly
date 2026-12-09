@@ -3,21 +3,17 @@
 use App\Enums\Platform;
 use App\Enums\PostType;
 use App\Jobs\SyncAccountProfile;
-use App\Models\Admin;
 use App\Models\Influencer;
 use App\Models\InfluencerAccount;
 use App\Models\User;
-use App\Notifications\HealthAlert;
 use App\Platforms\Exceptions\AccountNotFoundException;
 use App\Platforms\Exceptions\PlatformException;
-use App\Platforms\Meta\ThreadsDriver;
 use App\Platforms\PlatformManager;
 use App\Sync\SyncDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
@@ -86,109 +82,73 @@ it('ignores Apple Podcasts links without a show id', function () {
     Http::assertNothingSent();
 });
 
-// Spotify
+// Spotify through Apify
 
-it('reads a Spotify show and its episodes with a cached client-credentials token', function () {
-    config(['services.spotify' => ['client_id' => 'id', 'client_secret' => 'secret', 'market' => 'US']]);
-    Http::fake([
-        'accounts.spotify.com/api/token' => Http::response(['access_token' => 'spotify-token', 'expires_in' => 3600]),
-        'api.spotify.com/v1/shows/4rOoJ6Egrf8K2IrywzwOMk/episodes*' => Http::response(['items' => [
-            ['id' => 'ep1', 'name' => 'Episode one', 'description' => 'Hello', 'release_date' => '2026-11-25', 'duration_ms' => 3600000, 'external_urls' => ['spotify' => 'https://open.spotify.com/episode/ep1'], 'images' => [['url' => 'https://i.scdn.co/ep1.jpg']]],
-            null,
-        ]]),
-        'api.spotify.com/v1/shows/4rOoJ6Egrf8K2IrywzwOMk*' => Http::response([
-            'id' => '4rOoJ6Egrf8K2IrywzwOMk', 'name' => 'The Joe Rogan Experience', 'publisher' => 'Joe Rogan', 'description' => 'More at https://example.com',
-            'images' => [['url' => 'https://i.scdn.co/show.jpg']], 'external_urls' => ['spotify' => 'https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk'],
-        ]),
+it('reads a Spotify show and its episodes through Apify', function () {
+    apifyItems([
+        ['rowType' => 'show', 'showId' => '4rOoJ6Egrf8K2IrywzwOMk', 'url' => 'https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk', 'name' => 'The Joe Rogan Experience',
+            'publisher' => 'Joe Rogan', 'description' => 'More at https://example.com', 'coverArtUrl' => 'https://i.scdn.co/show.jpg', 'youtubeUrl' => 'https://youtube.com/@joerogan'],
+        ['rowType' => 'episode', 'episodeId' => 'ep1', 'showId' => '4rOoJ6Egrf8K2IrywzwOMk', 'url' => 'https://open.spotify.com/episode/ep1', 'name' => '#2593 - Dave Stewart',
+            'description' => 'Hello', 'releaseDate' => '2026-12-08T18:00:00Z', 'durationMs' => 9981438, 'coverArtUrl' => 'https://i.scdn.co/ep1.jpg'],
+        ['rowType' => 'show', 'showId' => '7gKwwMLFLc6RmjmRpbMtEO', 'name' => 'Another show'],
     ]);
 
-    $account = driverFor(Platform::Spotify)->resolve('https://open.spotify.com/intl-de/show/4rOoJ6Egrf8K2IrywzwOMk?si=abc');
-    $posts = driverFor(Platform::Spotify)->fetchRecentPosts(InfluencerAccount::make(['external_id' => '4rOoJ6Egrf8K2IrywzwOMk']));
+    $driver = driverFor(Platform::Spotify);
+    $account = $driver->resolve('https://open.spotify.com/intl-de/show/4rOoJ6Egrf8K2IrywzwOMk?si=abc');
+    $posts = $driver->fetchRecentPosts(InfluencerAccount::make(['handle' => 'the-joe-rogan-experience', 'external_id' => '4rOoJ6Egrf8K2IrywzwOMk']));
 
-    expect($account->name)->toBe('The Joe Rogan Experience')
-        ->and($account->bio)->toBe('Joe Rogan')
+    expect($account->externalId)->toBe('4rOoJ6Egrf8K2IrywzwOMk')
+        ->and($account->handle)->toBe('the-joe-rogan-experience')
         ->and($account->avatarUrl)->toBe('https://i.scdn.co/show.jpg')
-        ->and($account->links)->toBe(['https://example.com'])
+        ->and($account->links)->toBe(['https://youtube.com/@joerogan', 'https://example.com'])
         ->and($posts)->toHaveCount(1)
         ->and($posts[0]->type)->toBe(PostType::Episode)
-        ->and($posts[0]->durationSeconds)->toBe(3600);
+        ->and($posts[0]->title)->toBe('#2593 - Dave Stewart')
+        ->and($posts[0]->durationSeconds)->toBe(9981);
 
-    Http::assertSentCount(3);
-    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'market=US') && $request->hasHeader('Authorization', 'Bearer spotify-token'));
+    // The show id keeps its case, and the actor's example search is switched off.
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'foxlabs~spotify-podcast-scraper')
+        && $request['showUrls'] === ['https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk'] && $request['searchQueries'] === []);
 });
 
-it('needs Spotify keys', function () {
-    config(['services.spotify.client_id' => null]);
+// Threads through Apify
 
-    driverFor(Platform::Spotify)->fetchProfile(InfluencerAccount::make(['external_id' => '4rOoJ6Egrf8K2IrywzwOMk']));
-})->throws(PlatformException::class, 'SPOTIFY_CLIENT_ID');
-
-// Threads
-
-it('reads a Threads profile and its posts', function () {
-    config(['services.threads.token' => 'threads-token']);
-    Http::fake([
-        'graph.threads.com/v1.0/profile_lookup*' => Http::response(['username' => 'zuck', 'name' => 'Mark Zuckerberg', 'biography' => 'Building https://meta.com', 'follower_count' => 5400000, 'is_verified' => true, 'profile_picture_url' => 'https://cdn/zuck.jpg']),
-        'graph.threads.com/v1.0/profile_posts*' => Http::response(['data' => [
-            ['id' => '1', 'media_type' => 'TEXT_POST', 'text' => 'Hello Threads', 'timestamp' => '2026-11-27T10:00:00+0000', 'permalink' => 'https://www.threads.com/@zuck/post/A'],
-            ['id' => '2', 'media_type' => 'VIDEO', 'media_url' => 'https://cdn/v.mp4', 'thumbnail_url' => 'https://cdn/v.jpg', 'timestamp' => '2026-11-26T10:00:00+0000'],
-            ['id' => '3', 'media_type' => 'REPOST_FACADE', 'timestamp' => '2026-11-26T09:00:00+0000'],
-        ]]),
+it('reads a Threads profile and its own posts through Apify', function () {
+    apifyItems([
+        ['type' => 'profile', 'username' => 'zuck', 'fullName' => 'Mark Zuckerberg', 'biography' => 'Building https://meta.com', 'followerCount' => 5792926,
+            'isVerified' => true, 'profilePicUrlHd' => 'https://cdn/zuck.jpg', 'userId' => '63055343223', 'bioLinks' => ['https://muse.ai']],
+        ['type' => 'post', 'postId' => '1', 'username' => 'zuck', 'text' => 'Hello Threads', 'mediaType' => 'text', 'media' => [], 'likeCount' => 10, 'replyCount' => 2, 'repostCount' => 1,
+            'isReply' => false, 'isRepost' => false, 'date' => '2026-12-07T10:00:00.000Z', 'url' => 'https://www.threads.com/t/A'],
+        ['type' => 'post', 'postId' => '2', 'username' => 'zuck', 'text' => 'Shipped', 'mediaType' => 'video', 'media' => [['type' => 'video', 'url' => 'https://cdn/v.jpg', 'videoUrl' => 'https://cdn/v.mp4']],
+            'likeCount' => 6635, 'isReply' => false, 'isRepost' => false, 'date' => '2026-12-08T10:00:00.000Z'],
+        ['type' => 'post', 'postId' => '3', 'username' => 'zuck', 'text' => 'A reply', 'isReply' => true, 'isRepost' => false, 'date' => '2026-12-08T11:00:00.000Z'],
+        ['type' => 'post', 'postId' => '4', 'username' => 'zuck', 'isReply' => false, 'isRepost' => true, 'date' => '2026-12-08T12:00:00.000Z'],
     ]);
 
-    $account = driverFor(Platform::Threads)->resolve('https://www.threads.com/@zuck/post/A');
-    $posts = driverFor(Platform::Threads)->fetchRecentPosts(InfluencerAccount::make(['handle' => '@zuck']));
+    $driver = driverFor(Platform::Threads);
+    $account = $driver->resolve('https://www.threads.com/@zuck/post/A');
+    $posts = $driver->fetchRecentPosts(InfluencerAccount::make(['handle' => '@zuck']));
 
     expect($account->handle)->toBe('zuck')
-        ->and($account->followers)->toBe(5400000)
+        ->and($account->externalId)->toBe('63055343223')
+        ->and($account->followers)->toBe(5792926)
         ->and($account->isVerified)->toBeTrue()
-        ->and($account->url)->toBe('https://www.threads.com/@zuck')
-        ->and($posts)->toHaveCount(2)
-        ->and($posts[0]->type)->toBe(PostType::Text)
-        ->and($posts[1]->type)->toBe(PostType::Video)
-        ->and($posts[1]->images)->toBe(['https://cdn/v.jpg']);
+        ->and($account->links)->toBe(['https://muse.ai', 'https://meta.com'])
+        ->and($posts->pluck('externalId')->all())->toBe(['2', '1'])
+        ->and($posts[0]->type)->toBe(PostType::Video)
+        ->and($posts[0]->images)->toBe(['https://cdn/v.jpg'])
+        ->and($posts[1]->type)->toBe(PostType::Text)
+        ->and($posts[1]->metrics)->toBe(['likes' => 10, 'comments' => 2, 'shares' => 1]);
 
-    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'profile_lookup') && $request['username'] === 'zuck' && $request['access_token'] === 'threads-token');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'automation-lab~threads-scraper') && $request['usernames'] === ['zuck'] && $request['mode'] === 'posts');
 });
-
-it('finds nothing on Threads without a token', function () {
-    config(['services.threads.token' => null]);
-    Http::fake();
-
-    expect(driverFor(Platform::Threads)->resolve('zuck'))->toBeNull();
-    Http::assertNothingSent();
-});
-
-it('reports an expired Threads token instead of a missing account', function () {
-    config(['services.threads.token' => 'expired']);
-    Http::fake(['graph.threads.com/*' => Http::response(['error' => ['code' => 190, 'message' => 'Session has expired']], 400)]);
-
-    driverFor(Platform::Threads)->fetchProfile(InfluencerAccount::make(['handle' => '@zuck']));
-})->throws(PlatformException::class, 'access token is invalid or expired');
 
 it('reports missing Meta access instead of a missing account', function () {
-    config(['services.threads.token' => 'threads-token']);
-    Http::fake(['graph.threads.com/*' => Http::response(['error' => ['code' => 10, 'error_subcode' => 4279067, 'message' => 'Application does not have permission for this action']], 400)]);
+    config(['services.meta.token' => 'meta-token', 'services.meta.instagram_user_id' => '17841400000000000']);
+    Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['code' => 10, 'error_subcode' => 4279067, 'message' => 'Application does not have permission for this action']], 400)]);
 
-    driverFor(Platform::Threads)->resolve('zuck');
+    freshManager()->driver(Platform::Instagram)->resolve('bluebottle');
 })->throws(PlatformException::class, 'Meta App Review may be needed');
-
-it('renews the Threads token and emails admins when it cannot', function () {
-    Notification::fake();
-    Admin::factory()->create();
-    config(['services.threads.token' => 'old']);
-
-    Http::fake(['graph.threads.com/refresh_access_token*' => Http::sequence()
-        ->push(['access_token' => 'new', 'expires_in' => 5184000])
-        ->push(['error' => ['message' => 'Token too old']], 400)]);
-
-    $this->artisan('threads:refresh-token')->assertSuccessful();
-    expect(ThreadsDriver::token())->toBe('new');
-
-    $this->artisan('threads:refresh-token')->assertFailed();
-    Http::assertSent(fn (Request $request) => $request['access_token'] === 'new');
-    Notification::assertSentTo(Admin::first(), HealthAlert::class, fn (HealthAlert $alert) => str_contains($alert->lines[0], 'Token too old'));
-});
 
 // Instagram through the Graph API
 
@@ -304,7 +264,7 @@ it('detects every new platform from a link', function (string $url, Platform $pl
 ]);
 
 it('never guesses a bare username on paid or podcast platforms', function () {
-    config(['services.youtube.key' => null, 'services.threads.token' => null]);
+    config(['services.youtube.key' => null]);
     apifyItems([]);
 
     app(PlatformManager::class)->resolve('somebody');
@@ -322,9 +282,9 @@ it('refreshes official-API profiles daily, but not Apify ones', function () {
         $user->follow($account->influencer, [$account->id]);
     }
 
-    expect(app(SyncDispatcher::class)->profiles())->toBe(3);
-    Queue::assertPushed(SyncAccountProfile::class, 3);
-    Queue::assertNotPushed(SyncAccountProfile::class, fn (SyncAccountProfile $job) => in_array($job->account->platform, [Platform::LinkedIn, Platform::Facebook]));
+    expect(app(SyncDispatcher::class)->profiles())->toBe(1);
+    Queue::assertPushed(SyncAccountProfile::class, 1);
+    Queue::assertNotPushed(SyncAccountProfile::class, fn (SyncAccountProfile $job) => $job->account->platform !== Platform::ApplePodcasts);
 });
 
 afterEach(fn () => Cache::flush());

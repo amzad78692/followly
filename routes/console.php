@@ -29,10 +29,6 @@ Schedule::command('platforms:sync posts')
 Schedule::command('platforms:sync profiles')
     ->dailyAt('03:00');
 
-// Threads tokens expire after 60 days; renew weekly so a failure leaves weeks to fix it.
-Schedule::command('threads:refresh-token')
-    ->weeklyOn(1, '04:00');
-
 // Apify charges reach a run a few seconds after it finishes, so its logged cost is filled in later.
 Artisan::command('apify:costs', function (ApifyClient $client) {
     $this->info($client->refreshCosts().' Apify run costs updated.');
