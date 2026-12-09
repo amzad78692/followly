@@ -47,6 +47,11 @@ trait MetaRequests
             throw new PlatformException($this->platform(), 'the access token is invalid or expired: '.$response->json('error.message'), 401);
         }
 
+        // Missing permission or access tier (e.g. Threads profile discovery before App Review): the account may exist, so not "not found".
+        if ($code === 10 || ($code >= 200 && $code <= 299)) {
+            throw new PlatformException($this->platform(), 'the app does not have access to this yet (Meta App Review may be needed): '.$response->json('error.message'), 403);
+        }
+
         if (in_array($code, self::RATE_LIMIT_ERRORS, true) || $response->status() === 429) {
             throw new RateLimitedException($this->platform(), 3600, 'Meta rate limit reached');
         }

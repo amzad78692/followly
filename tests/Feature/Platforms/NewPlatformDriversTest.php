@@ -166,6 +166,13 @@ it('reports an expired Threads token instead of a missing account', function () 
     driverFor(Platform::Threads)->fetchProfile(InfluencerAccount::make(['handle' => '@zuck']));
 })->throws(PlatformException::class, 'access token is invalid or expired');
 
+it('reports missing Meta access instead of a missing account', function () {
+    config(['services.threads.token' => 'threads-token']);
+    Http::fake(['graph.threads.com/*' => Http::response(['error' => ['code' => 10, 'error_subcode' => 4279067, 'message' => 'Application does not have permission for this action']], 400)]);
+
+    driverFor(Platform::Threads)->resolve('zuck');
+})->throws(PlatformException::class, 'Meta App Review may be needed');
+
 it('renews the Threads token and emails admins when it cannot', function () {
     Notification::fake();
     Admin::factory()->create();
