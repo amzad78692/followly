@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ImageController;
 use App\Http\Controllers\RemoteImageController;
 use App\Http\Controllers\SitemapController;
 use App\Models\Admin;
@@ -80,10 +79,6 @@ Route::get('/{locale}', function ($locale) {
     }
 })->name('lang.switch')
     ->where('locale', implode('|', config('app.supported_locales')));
-
-Route::get('storage/.cache/{imgPath}', [ImageController::class, 'manipulation'])
-    ->where('imgPath', '.*')
-    ->name('image.manipulation');
 
 Route::get('img', RemoteImageController::class)
     ->middleware('signed')
