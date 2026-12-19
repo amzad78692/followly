@@ -12,6 +12,7 @@ use App\Models\InfluencerAccount;
 use App\Models\Post;
 use App\Models\Topic;
 use App\Models\User;
+use App\Notifications\KeywordAlertNotification;
 use App\Notifications\NewPostNotification;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -95,4 +96,15 @@ it('turns a new-post notification into a fixed shape', function () {
         ->and($data['creator'])->toMatchArray(['slug' => $influencer->slug, 'name' => 'Poster'])
         ->and($data['post_ids'])->toHaveCount(2)
         ->not->toHaveKeys(['matched', 'breaking']);
+});
+
+it('gives a Radar alert the post it matched', function () {
+    $user = User::factory()->create();
+    $account = InfluencerAccount::factory()->for(Influencer::factory())->create(['platform' => Platform::YouTube]);
+    $post = Post::factory()->for($account, 'account')->create();
+    $user->notifyNow(new KeywordAlertNotification($post, ['Messi'], ['keyword']));
+
+    $data = resolveResource(new NotificationResource($user->notifications()->first()));
+
+    expect($data)->toMatchArray(['type' => 'keyword-alert', 'post_ids' => [$post->id], 'matched' => ['Messi']]);
 });

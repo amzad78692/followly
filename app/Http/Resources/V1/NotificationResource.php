@@ -28,7 +28,8 @@ class NotificationResource extends Resource
                 'avatar' => image_url($data['avatar'] ?? null, InfluencerResource::AVATAR_SIZE, InfluencerResource::AVATAR_SIZE),
             ] : null,
             'platform' => $data['platform'] ?? null,
-            'post_ids' => array_values($data['post_ids'] ?? []),
+            // Radar alerts store the one post they matched as post_id.
+            'post_ids' => array_values($data['post_ids'] ?? (isset($data['post_id']) ? [$data['post_id']] : [])),
             'count' => (int) ($data['count'] ?? 1),
             'title' => ($data['title'] ?? '') ?: null,
             'image' => image_url($data['image'] ?? null, 640, 360),
