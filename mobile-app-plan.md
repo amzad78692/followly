@@ -23,7 +23,7 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
 - [ ] Phase 5: API docs, tests, hardening and deploy (all done except the staging server and production deploy, which need you)
 - [x] Phase 6: Flutter project setup and design system (in `followly-mobile`; Firebase moved to Phase 9)
-- [ ] Phase 7: App sign-in and onboarding
+- [x] Phase 7: App sign-in and onboarding (Google and Apple need their IDs set up; notification permission moved to Phase 9)
 - [ ] Phase 8: App core screens
 - [ ] Phase 9: App personal screens, push and deep links
 - [ ] Phase 10: QA, store preparation and release of v1
@@ -327,16 +327,17 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 
 **Estimate:** 1 week.
 
-- [ ] Splash: read the stored token, load `/me`, go to the feed or sign-in
-- [ ] Sign in with email and password
-- [ ] Register
-- [ ] Forgot password (sends the email; reset happens on the web)
-- [ ] Sign in with Google (Android and iOS)
-- [ ] Sign in with Apple (iOS; Android through the web flow, or hidden on Android)
-- [ ] Email verification reminder banner with resend
-- [ ] Onboarding for new users: pick categories, follow suggested creators (Discover data), allow notifications
-- [ ] Sign out (deletes token and push registration)
-- [ ] Secure token storage; clear all cached data on sign-out
+- [x] Splash: read the stored token, load `/me`, go to the feed or sign-in — a refused token is forgotten; offline still opens the app and loads the user later
+- [x] Sign in with email and password
+- [x] Register
+- [x] Forgot password (sends the email; reset happens on the web)
+- [x] Sign in with Google (Android and iOS) — shows once the client IDs are in `env/<flavor>.json` (see the followly-mobile README); the server needs `GOOGLE_MOBILE_CLIENT_IDS`
+- [x] Sign in with Apple (iOS; Android through the web flow, or hidden on Android) — iPhone only; hidden on Android. Needs Sign in with Apple turned on for `com.followly.app` in the Apple Developer account
+- [x] Email verification reminder banner with resend
+- [x] Onboarding for new users: pick categories, follow suggested creators (Discover data) — topics (the API and website use topics, not categories) and suggested creators; both skippable
+- [ ] Ask for notification permission: moved to Phase 9, with push
+- [x] Sign out (deletes token and push registration) — the server deletes the token, and the push registration goes with it
+- [x] Secure token storage; clear all cached data on sign-out — data loaded for the previous account is thrown away on sign-out (`sessionKeyProvider`)
 
 ---
 
