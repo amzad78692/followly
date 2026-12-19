@@ -18,6 +18,8 @@ class CategoryResource extends Resource
             'id' => $this->id,
             'slug' => $this->slug,
             'name' => $this->name,
+            'emoji' => $this->meta['emoji'] ?? null,
+            'influencers_count' => $this->whenCounted('influencers'),
         ];
     }
 }

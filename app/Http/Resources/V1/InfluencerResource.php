@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 
 /**
  * A creator. Lists send the compact fields; profile screens load `accounts`, `topics` and the
- * category, which then appear too. `following` appears when the query added it
- * (withExists(['follows as following' => …])).
+ * category, which then appear too. `following` appears when it was set
+ * (App\\Http\\Api\\Marks::influencers()).
  *
  * @mixin Influencer
  */

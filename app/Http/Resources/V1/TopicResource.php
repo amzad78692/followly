@@ -20,6 +20,10 @@ class TopicResource extends Resource
             'featured' => (bool) $this->is_featured,
             // How much of a creator's content is about this topic, on a creator's topic list.
             'weight' => $this->whenPivotLoaded('influencer_topic', fn () => (float) $this->pivot->weight),
+            'following' => $this->whenHas('following', fn ($value) => (bool) $value),
+            'followers_count' => $this->whenCounted('followers'),
+            'influencers_count' => $this->whenCounted('influencers'),
+            'influencers' => InfluencerResource::collection($this->whenLoaded('influencers')),
         ];
     }
 }

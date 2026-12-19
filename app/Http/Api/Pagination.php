@@ -38,6 +38,21 @@ class Pagination
     }
 
     /**
+     * Page through a ranked query (Smart feed, For You) by its computed score. The ranked query
+     * becomes a subquery, so the score is a real column the cursor can continue from; page
+     * numbers would repeat or skip posts as new ones arrive.
+     */
+    public static function paginateRanked(Builder $ranked, Request $request, string $scoreColumn = 'score'): CursorPaginator
+    {
+        $model = $ranked->getModel();
+
+        return static::paginate(
+            $model->newQuery()->fromSub($ranked->reorder(), $model->getTable())->orderByDesc($scoreColumn)->orderByDesc($model->getKeyName()),
+            $request,
+        );
+    }
+
+    /**
      * @param  class-string<JsonResource>  $resource
      */
     public static function response(CursorPaginator $page, string $resource, array $meta = []): JsonResponse

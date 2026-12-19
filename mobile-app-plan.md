@@ -19,7 +19,7 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Phase 0: Decisions, accounts and design
 - [x] Phase 1: API foundation
 - [x] Phase 2: Authentication API
-- [ ] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
+- [x] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
 - [ ] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
 - [ ] Phase 5: API docs, tests, hardening and deploy
 - [ ] Phase 6: Flutter project setup and design system
@@ -187,39 +187,46 @@ Every sign-in answers `{"data": {"token", "token_type": "Bearer", "new_user", "u
 
 ## Phase 3: Core content API
 
-**Estimate:** 1.5 weeks.
+**Estimate:** 1.5 weeks. **Done 2026-12-19.**
+
+Lists are cursor pages. Posts carry `saved`, their creator's `following` and their SmartLink `versions`; creators carry `following`. Creators are addressed by slug.
 
 ### Feed and posts
-- [ ] `GET /feed`: the My Feed posts, same rules as `/dashboard` (platform filter, sort, collection scope, show everything), cursor paginated
-- [ ] `GET /posts/{post}`: post detail with creator, platform, media, counts, AI summary and topics when present
-- [ ] `POST /posts/{post}/hide` and `DELETE /posts/{post}/hide`
-- [ ] `GET /feed/updates-since?cursor=`: count of new posts, for the "new posts" pill
+- [x] `GET /feed`: the My Feed posts, same rules as `/dashboard`: `scope` (all, watchlist, collection with `collection_id`, saved), `platform`, `sort` (smart or latest). The Smart ranking pages by its score, so pages never repeat or skip posts while new ones arrive; a test checks the order matches the website's query exactly
+- [x] `GET /posts/{post}`: post detail with creator, account, media, counts, AI summary, topics and SmartLink versions; posts an admin hid are not found
+- [x] ~~`POST /posts/{post}/hide`~~: dropped. The website has no user-level hide (`hidden_at` is the admin's), so there is nothing to match
+- [x] `GET /feed/new-count?since=`: count of new posts since the app loaded the feed, for the "new posts" pill
+- [x] `meta.following_anyone` on the feed, for the empty state
 
 ### For You
-- [ ] `GET /for-you`: personalised posts and suggested creators through `Recommendations`, same sections as the web page
+- [x] `GET /for-you`: personalised posts (`filter`: all, following, recommended, topics with `topic_id`), ranked like the website; a test checks the order matches
+- [x] `GET /for-you/overview`: onboarding needed, match %, followed and suggested topics, recommended creators, Recommendation Controls
+- [x] `PATCH /for-you/preferences`: content mix, freshness, post types, platforms (other preference keys are kept)
+- [x] `GET /for-you/onboarding`, `POST /for-you/onboarding`, `POST /for-you/onboarding/skip`
+- [x] Topics: `GET /topics` (`followed=1` for the user's), `POST /topics` (add by name), `POST|DELETE /topics/{id}/follow`
 
 ### Creators
-- [ ] `GET /influencers/{influencer}`: profile, accounts per platform, stats, follow state
-- [ ] `GET /influencers/{influencer}/posts`: paginated, platform filter
-- [ ] `GET /influencers/{influencer}/related`
-- [ ] `GET /me/influencers`: My Creators with search, platform and category filters
-- [ ] `POST /influencers/{influencer}/follow` (optional account IDs) and `DELETE /influencers/{influencer}/follow`, using `User::follow()` / `unfollow()`
-- [ ] `PATCH /influencers/{influencer}/follow`: per-creator notification switches and followed accounts
+- [x] `GET /influencers/{slug}`: profile, accounts per platform, topics, follow state; `meta.follow` (tracked accounts, notify, pinned, watchlisted) and `meta.latest_post_at`
+- [x] `GET /influencers/{slug}/posts`: paginated, platform filter
+- [x] `GET /influencers/{slug}/related`
+- [x] `GET /me/influencers`: My Creators with search, category and platform filters
+- [x] `POST /influencers/{slug}/follow` (optional `account_ids`; another creator's accounts are refused) and `DELETE /influencers/{slug}/follow`, using `User::follow()` / `unfollow()`
+- [x] `PATCH /influencers/{slug}/follow`: `notify`, `pinned` and `account_ids`
 
 ### Add Creator
-- [ ] `POST /influencers/lookup`: platform + handle or URL → found accounts (same logic as `/influencers/add`)
-- [ ] `POST /influencers/track`: start tracking the selected accounts, returns the creator and sync status
-- [ ] `GET /influencers/{influencer}/sync-status`: so the app can show "syncing…" until the first posts arrive
+- [x] `POST /influencers/lookup`: link, handle or name → the creator if already on Followly, accounts found on the platforms, pre-ticked keys, and a `lookup_id`. Found accounts stay on the server for 30 minutes, so the app cannot send made-up account data back. 503 when a platform can't be reached
+- [x] `POST /influencers/track`: `lookup_id` + chosen keys → creator stored (when new), followed with those accounts, first sync queued; 410 for an expired or someone else's search
+- [x] `GET /influencers/{slug}/sync-status`: so the app can show "syncing…" until the first posts arrive
 
 ### Search and Discover
-- [ ] `GET /search?q=&type=`: creators, posts and topics through `GlobalSearch`
-- [ ] `GET /discover`: the Discover tabs (trending, new, by category, by country) through `TrendingRanker`
-- [ ] `GET /categories` and `GET /topics`
-- [ ] `GET /countries`: for the Discover filter (cached)
+- [x] `GET /search?q=&type=`: creators, posts, topics, categories and countries (`type`: all, influencers, posts, topics, places) through `GlobalSearch`; `meta.searchable` below the minimum length
+- [x] `GET /discover`: the creator tabs as sections (suggested; trending = Trending Now + Rising This Week), with `category` and `country` filters
+- [x] `GET /discover/topics`: Popular Topics with their top creators
+- [x] `GET /categories` (with emoji and creator counts) and `GET /countries` (countries with creators, cached for an hour)
 
 ### Tests
-- [ ] Feed visibility and filters match the web page for the same user
-- [ ] Follow / unfollow / track flows, guest and other-user access refused
+- [x] 42 tests: feed visibility, filters, scopes and ranked order match the website; paging without repeats; saved and following marks; For You order, onboarding and controls; profile, posts, related, sync status; follow, unfollow and account choice; My Creators filters; Add Creator for known and new creators, forged keys, expired searches, platform outage; search, Discover, topics, categories and countries
+- [x] Fixed on the way: `actingAsMobile()` now resets the guard so a test can switch users
 
 ---
 
@@ -228,7 +235,7 @@ Every sign-in answers `{"data": {"token", "token_type": "Bearer", "new_user", "u
 **Estimate:** 1.5 weeks.
 
 ### Saved and watchlist
-- [ ] `GET /me/saved`, `POST /posts/{post}/save`, `DELETE /posts/{post}/save`
+- [ ] `POST /posts/{post}/save`, `DELETE /posts/{post}/save` (the saved list is already `GET /feed?scope=saved`)
 - [ ] `GET /me/watchlist`, `POST /influencers/{influencer}/watchlist`, `DELETE /influencers/{influencer}/watchlist`
 
 ### Collections

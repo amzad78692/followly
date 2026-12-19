@@ -6,8 +6,8 @@ use App\Models\Post;
 use Illuminate\Http\Request;
 
 /**
- * A creator's post. `influencer`, `account` and `topics` appear when loaded; `saved` when the
- * query added it (withExists(['savedBy as saved' => …])).
+ * A creator's post. `influencer`, `account`, `topics` and `versions` appear when loaded; `saved`
+ * when it was set (App\\Http\\Api\\Marks::posts()).
  *
  * @mixin Post
  */
@@ -35,6 +35,12 @@ class PostResource extends Resource
             'influencer' => new InfluencerResource($this->whenLoaded('influencer')),
             'account' => new InfluencerAccountResource($this->whenLoaded('account')),
             'topics' => TopicResource::collection($this->whenLoaded('topics')),
+            // The same post on the creator's other platforms (a SmartLink group), this one included.
+            'versions' => $this->whenLoaded('versions', fn () => $this->versions->map(fn ($version) => [
+                'id' => $version->id,
+                'platform' => $version->platform->value,
+                'permalink' => $version->permalink,
+            ])->values()),
         ];
     }
 }

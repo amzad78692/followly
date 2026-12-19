@@ -130,5 +130,8 @@ function actingAsMobile(?User $user = null): User
 
     test()->withToken($user->createToken('Pixel 9', ['mobile'])->plainTextToken);
 
+    // The guard keeps the user of the last request; forget it so a second call switches users.
+    app('auth')->forgetGuards();
+
     return $user;
 }
