@@ -22,7 +22,7 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
 - [x] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
 - [ ] Phase 5: API docs, tests, hardening and deploy (all done except the staging server and production deploy, which need you)
-- [ ] Phase 6: Flutter project setup and design system
+- [x] Phase 6: Flutter project setup and design system (in `followly-mobile`; Firebase moved to Phase 9)
 - [ ] Phase 7: App sign-in and onboarding
 - [ ] Phase 8: App core screens
 - [ ] Phase 9: App personal screens, push and deep links
@@ -301,24 +301,25 @@ flutter create --org com.followly --project-name followly --platforms=android,io
 
 Flutter generates `com.followly.followly`; change it to `com.followly.app` on both platforms.
 
-- [ ] Create the project in the `followly-mobile` repository
-- [ ] Set the application ID (Android) and bundle ID (iOS) to `com.followly.app`
-- [ ] Set the display name to "Followly" on both platforms
-- [ ] Set the version to `1.0.0+1` in `pubspec.yaml`
-- [ ] Set minimum OS versions (Android `minSdk 24`, iOS 15)
-- [ ] Flavors / build configs: `dev`, `staging`, `prod` (API base URL, Firebase files, app name suffix)
-- [ ] Folder structure by feature (`lib/features/<feature>/{data,domain,ui}`), shared `lib/core`
-- [ ] Packages: Riverpod, go_router, dio, freezed, json_serializable, flutter_secure_storage, cached_network_image, intl, firebase_core, firebase_messaging, flutter_local_notifications, firebase_crashlytics, app_links, url_launcher, share_plus
-- [ ] API client: dio with base URL, bearer token, `Accept-Language`, `X-App-Version`, error mapping to one `ApiError` type, automatic sign-out on 401
-- [ ] Models generated from the API shapes (freezed + json_serializable)
-- [ ] Cursor pagination helper and reusable infinite list widget with pull-to-refresh
-- [ ] Theme copied from the web: Followly gold accent, zinc greys, the web font, light and dark modes, spacing and radius tokens
-- [ ] Heroicons for Flutter (outline and solid), so icons match the web
-- [ ] Shared widgets that copy the web components: post card (`post-card`), creator card (`influencer-card`), platform icon (`platform-icon`), verified badge (`verified`), brand (`brand`), empty state, error state with retry, skeleton loaders, buttons, inputs
-- [ ] Localization setup with ARB files (English only in v1)
-- [ ] Linting (`flutter_lints` or `very_good_analysis`), formatting, unit test setup
-- [ ] CI: analyze, test and build on every push (GitHub Actions; Codemagic or a macOS runner for iOS builds)
-- [ ] Forced update check through `GET /app/config`
+- [x] Create the project in the `followly-mobile` repository
+- [x] Set the application ID (Android) and bundle ID (iOS) to `com.followly.app`
+- [x] Set the display name to "Followly" on both platforms
+- [x] Set the version to `1.0.0+1` in `pubspec.yaml`
+- [x] Set minimum OS versions (Android `minSdk 24`, iOS 15)
+- [x] Flavors / build configs: `dev`, `staging`, `prod` (API base URL, Firebase files, app name suffix) — done on Android (`.dev` / `.staging` ID suffix, app name, `env/<flavor>.json`). Firebase files come in Phase 9. iOS schemes per flavor need Xcode on a Mac
+- [x] Folder structure by feature (`lib/features/<feature>/{data,domain,ui}`), shared `lib/core` — shared code in `lib/core`, features in `lib/features/<feature>` (data and ui; a domain folder is added only where a feature needs one)
+- [x] Packages: Riverpod, go_router, dio, freezed, json_serializable, flutter_secure_storage, cached_network_image, intl, app_links, url_launcher, share_plus (plus package_info_plus and heroicons)
+- [ ] Firebase packages (firebase_core, firebase_messaging, flutter_local_notifications, firebase_crashlytics): moved to Phase 9, they need the Firebase config files
+- [x] API client: dio with base URL, bearer token, `Accept-Language`, `X-App-Version`, error mapping to one `ApiError` type, automatic sign-out on 401
+- [x] Models generated from the API shapes (freezed + json_serializable)
+- [x] Cursor pagination helper and reusable infinite list widget with pull-to-refresh
+- [x] Theme copied from the web: Followly gold accent, zinc greys, the web font, light and dark modes, spacing and radius tokens
+- [x] Heroicons for Flutter (outline and solid), so icons match the web
+- [x] Shared widgets that copy the web components: post card (`post-card`), creator card (`influencer-card`), platform icon (`platform-icon`), verified badge (`verified`), brand (`brand`), empty state, error state with retry, skeleton loaders, buttons, inputs
+- [x] Localization setup with ARB files (English only in v1)
+- [x] Linting (`flutter_lints` or `very_good_analysis`), formatting, unit test setup
+- [x] CI: analyze, test and build on every push (GitHub Actions; Codemagic or a macOS runner for iOS builds) — `.github/workflows/ci.yml`: analyze, format, test, generated-code check, dev APK, unsigned iOS build on a macOS runner. The builds were not run locally (no Android SDK or Mac here); first CI run confirms them
+- [x] Forced update check through `GET /app/config`
 
 ---
 
@@ -372,6 +373,7 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 - [ ] **Notifications:** list, unread badge on the tab, mark read, mark all read, open target
 - [ ] **Me / Settings:** profile edit (name, username, bio, location, avatar, banner), notification preferences, email digest, change password, sessions list, privacy policy, terms, contact, app version
 - [ ] **Delete account** flow with confirmation
+- [ ] Firebase setup (moved from Phase 6): create the Firebase project, add `google-services.json` and `GoogleService-Info.plist` per flavor, add firebase_core, firebase_messaging, flutter_local_notifications, firebase_crashlytics
 - [ ] Push: ask permission at the right moment, register the token after sign-in and on token refresh, show pushes in the foreground, open the right screen from a tapped push (app closed, in background, in foreground)
 - [ ] Android notification channels (new posts, alerts, digest)
 - [ ] Deep links / universal links for `/influencers/{slug}`, `/c/{token}`, `/f/{token}`, `/u/{username}`, posts
