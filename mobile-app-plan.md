@@ -346,22 +346,22 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 **Estimate:** 3.5–4 weeks.
 
 ### App shell
-- [ ] Bottom tab bar: My Feed, For You, Discover, Radar, Collections, with the web icons and gold selected state; each tab keeps its own navigation stack
-- [ ] Top bar: menu button, search field, notification bell with unread badge, avatar menu (Profile, Notification settings, Settings, Log out)
-- [ ] Side menu: My Creators, Add Creator, Watchlist, Saved posts, Notifications, Settings and the user's collections (tapping one filters My Feed, as on the web)
+- [x] Bottom tab bar: My Feed, For You, Discover, Radar, Collections, with the web icons and gold selected state; each tab keeps its own navigation stack
+- [x] Top bar: menu button, search field, notification bell with unread badge, avatar menu (Profile, Notification settings, Settings, Log out)
+- [x] Side menu: My Creators, Add Creator, Watchlist, Saved posts, Notifications, Settings and the user's collections (tapping one filters My Feed, as on the web)
 
 ### Screens
-- [ ] **My Feed:** infinite list, platform filter chips, sort, collection scope, new-posts pill, pull-to-refresh, empty state that leads to Discover
-- [ ] **Post detail:** media (image, carousel, video thumbnail that opens the platform), caption, counts, AI summary and topics, open on platform, share, save, hide
-- [ ] **Creator profile:** header, stats, platform accounts, follow / unfollow, notification switches, posts tab with platform filter, about tab, related creators
-- [ ] **My Creators:** list with search and filters, unfollow, open profile
-- [ ] **Add Creator:** platform picker, handle or URL input, results, pick accounts, start tracking, syncing state
-- [ ] **Search:** debounced search, tabs for creators, posts and topics, recent searches
-- [ ] **Discover:** trending, new, categories, country filter, follow from the card
-- [ ] **For You:** personalised posts and suggested creators, same sections as the web
-- [ ] **Radar:** radar list, add / rename / toggle / remove, alerts with breaking label, spiking topics, alert preferences; breaking-alert pushes open the alert
-- [ ] Open links in the platform app when installed, otherwise in an in-app browser
-- [ ] Widget tests for the feed, creator profile and follow flow
+- [x] **My Feed:** infinite list, platform filter chips, sort, collection scope, new-posts pill, pull-to-refresh, empty state that leads to Discover
+- [x] **Post detail:** media (image, carousel, video thumbnail that opens the platform), caption, counts, AI summary and topics, open on platform, share, save. *Hide is not built: the API has no hide-post endpoint (the web has none either). Videos open on the platform; in-app playback is not built.*
+- [x] **Creator profile:** header, stats, platform accounts, follow / unfollow, notification switches, posts tab with platform filter, about tab, related creators
+- [x] **My Creators:** list with search and filters, unfollow, open profile
+- [x] **Add Creator:** handle or URL input, results, pick accounts, start tracking, syncing state. *No platform picker: like the web, the link or username finds the platform and the creator's other accounts.*
+- [x] **Search:** debounced search, tabs for creators, posts and topics, recent searches
+- [x] **Discover:** suggested and trending (with rising this week), category and country filters, popular topics, follow from the card
+- [x] **For You:** personalised posts and suggested creators, same sections as the web
+- [x] **Radar:** radar list, add / rename / toggle / remove, alerts with breaking label, spiking topics, alert preferences (alerts on/off, each type per channel, quiet hours). *Opening the alert from a breaking-alert push is done with push handling in Phase 9.*
+- [x] Open links in the platform app when installed, otherwise in an in-app browser
+- [x] Widget tests for the feed, creator profile and follow flow (also My Creators, Add Creator, Search, Discover, For You and Radar)
 
 ---
 
@@ -375,7 +375,7 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 - [ ] **Me / Settings:** profile edit (name, username, bio, location, avatar, banner), notification preferences, email digest, change password, sessions list, privacy policy, terms, contact, app version
 - [ ] **Delete account** flow with confirmation
 - [ ] Firebase setup (moved from Phase 6): create the Firebase project, add `google-services.json` and `GoogleService-Info.plist` per flavor, add firebase_core, firebase_messaging, flutter_local_notifications, firebase_crashlytics
-- [ ] Push: ask permission at the right moment, register the token after sign-in and on token refresh, show pushes in the foreground, open the right screen from a tapped push (app closed, in background, in foreground)
+- [ ] Push: ask permission at the right moment, register the token after sign-in and on token refresh, show pushes in the foreground, open the right screen from a tapped push (app closed, in background, in foreground), including Radar's breaking alerts
 - [ ] Android notification channels (new posts, alerts, digest)
 - [ ] Deep links / universal links for `/influencers/{slug}`, `/c/{token}`, `/f/{token}`, `/u/{username}`, posts
 - [ ] Laravel: serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`
