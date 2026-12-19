@@ -24,7 +24,7 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Phase 5: API docs, tests, hardening and deploy (all done except the staging server and production deploy, which need you)
 - [x] Phase 6: Flutter project setup and design system (in `followly-mobile`; Firebase moved to Phase 9)
 - [x] Phase 7: App sign-in and onboarding (Google and Apple need their IDs set up; notification permission moved to Phase 9)
-- [ ] Phase 8: App core screens
+- [x] Phase 8: App core screens (no hide-post API; breaking-alert push opening moved to Phase 9)
 - [ ] Phase 9: App personal screens, push and deep links
 - [ ] Phase 10: QA, store preparation and release of v1
 - [ ] Phase 11: v1.1 (Pulse, Leaderboard, AI Intelligence)
