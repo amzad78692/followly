@@ -31,21 +31,6 @@ function apiPost(Influencer $influencer, string $platform = 'youtube', array $at
 /**
  * Every page of a list endpoint, following next_cursor.
  */
-function allPages($test, string $uri, int $perPage = 2): array
-{
-    $ids = [];
-    $cursor = null;
-
-    do {
-        $separator = str_contains($uri, '?') ? '&' : '?';
-        $page = $test->getJson($uri.$separator.'per_page='.$perPage.($cursor ? '&cursor='.urlencode($cursor) : ''))->assertOk()->json();
-        $ids = [...$ids, ...array_column($page['data'], 'id')];
-        $cursor = $page['meta']['next_cursor'];
-    } while ($cursor);
-
-    return $ids;
-}
-
 beforeEach(function () {
     $this->user = actingAsMobile();
 });

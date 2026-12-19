@@ -4,17 +4,22 @@ use App\Http\Controllers\Api\V1\AddCreatorController;
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CollectionController;
 use App\Http\Controllers\Api\V1\CountryController;
+use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DiscoverController;
 use App\Http\Controllers\Api\V1\FeedController;
 use App\Http\Controllers\Api\V1\FollowController;
 use App\Http\Controllers\Api\V1\ForYouController;
 use App\Http\Controllers\Api\V1\InfluencerController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PostController;
+use App\Http\Controllers\Api\V1\RadarController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\TopicController;
+use App\Http\Controllers\Api\V1\WatchlistController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
@@ -44,7 +49,21 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::post('auth/email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:6,1')->name('auth.email.resend');
 
-    Route::get('me', [MeController::class, 'show'])->name('me');
+    // The signed-in user: profile, settings, password, account
+    Route::controller(MeController::class)->prefix('me')->name('me.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::delete('/', 'destroy')->middleware('throttle:6,1')->name('destroy');
+        Route::get('settings', 'settings')->name('settings');
+        Route::patch('settings', 'updateSettings')->name('settings.update');
+        Route::patch('profile', 'updateProfile')->name('profile.update');
+        Route::post('avatar', 'uploadAvatar')->name('avatar.upload');
+        Route::delete('avatar', 'deleteAvatar')->name('avatar.delete');
+        Route::post('banner', 'uploadBanner')->name('banner.upload');
+        Route::delete('banner', 'deleteBanner')->name('banner.delete');
+        Route::put('password', 'updatePassword')->middleware('throttle:6,1')->name('password.update');
+    });
+    Route::post('me/devices', [DeviceController::class, 'store'])->name('me.devices.store');
+    Route::delete('me/devices', [DeviceController::class, 'destroy'])->name('me.devices.destroy');
     Route::get('me/sessions', [SessionController::class, 'index'])->name('me.sessions.index');
     Route::delete('me/sessions/{session}', [SessionController::class, 'destroy'])->whereNumber('session')->name('me.sessions.destroy');
 
@@ -52,6 +71,8 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::get('feed', [FeedController::class, 'index'])->name('feed');
     Route::get('feed/new-count', [FeedController::class, 'newCount'])->name('feed.new-count');
     Route::get('posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
+    Route::post('posts/{post}/save', [PostController::class, 'save'])->whereNumber('post')->name('posts.save');
+    Route::delete('posts/{post}/save', [PostController::class, 'unsave'])->whereNumber('post')->name('posts.unsave');
 
     // For You
     Route::prefix('for-you')->name('for-you.')->controller(ForYouController::class)->group(function () {
@@ -80,6 +101,57 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::post('influencers/{influencer}/follow', [FollowController::class, 'store'])->name('influencers.follow');
     Route::patch('influencers/{influencer}/follow', [FollowController::class, 'update'])->name('influencers.follow.update');
     Route::delete('influencers/{influencer}/follow', [FollowController::class, 'destroy'])->name('influencers.unfollow');
+
+    // Watchlist
+    Route::get('me/watchlist', [WatchlistController::class, 'index'])->name('me.watchlist');
+    Route::put('me/watchlist', [WatchlistController::class, 'reorder'])->name('me.watchlist.reorder');
+    Route::post('influencers/{influencer}/watchlist', [WatchlistController::class, 'store'])->name('influencers.watchlist');
+    Route::delete('influencers/{influencer}/watchlist', [WatchlistController::class, 'destroy'])->name('influencers.unwatchlist');
+
+    // Collections
+    Route::get('me/collections', [CollectionController::class, 'index'])->name('me.collections');
+    Route::get('me/collections/followed', [CollectionController::class, 'followed'])->name('me.collections.followed');
+    Route::controller(CollectionController::class)->prefix('collections')->name('collections.')->group(function () {
+        Route::post('/', 'store')->name('store');
+        Route::get('explore', 'explore')->name('explore');
+        Route::get('shared/{token}', 'shared')->name('shared');
+        Route::whereNumber('collection')->group(function () {
+            Route::get('{collection}', 'show')->name('show');
+            Route::patch('{collection}', 'update')->name('update');
+            Route::delete('{collection}', 'destroy')->name('destroy');
+            Route::post('{collection}/cover', 'uploadCover')->name('cover.upload');
+            Route::delete('{collection}/cover', 'deleteCover')->name('cover.delete');
+            Route::post('{collection}/influencers', 'addInfluencers')->name('influencers.add');
+            Route::delete('{collection}/influencers/{influencer}', 'removeInfluencer')->name('influencers.remove');
+            Route::post('{collection}/share', 'share')->name('share');
+            Route::delete('{collection}/share', 'unshare')->name('unshare');
+            Route::put('{collection}/public', 'setPublic')->name('public');
+            Route::post('{collection}/follow', 'follow')->name('follow');
+            Route::delete('{collection}/follow', 'unfollow')->name('unfollow');
+            Route::post('{collection}/follow-all', 'followAll')->name('follow-all');
+        });
+    });
+
+    // Radar
+    Route::controller(RadarController::class)->group(function () {
+        Route::get('radars', 'index')->name('radars.index');
+        Route::post('radars', 'store')->name('radars.store');
+        Route::patch('radars/{radar}', 'update')->whereNumber('radar')->name('radars.update');
+        Route::delete('radars/{radar}', 'destroy')->whereNumber('radar')->name('radars.destroy');
+        Route::get('radar/alerts', 'alerts')->name('radar.alerts');
+        Route::get('radar/spiking', 'spiking')->name('radar.spiking');
+        Route::get('radar/options', 'options')->name('radar.options');
+        Route::get('radar/preferences', 'preferences')->name('radar.preferences');
+        Route::patch('radar/preferences', 'updatePreferences')->name('radar.preferences.update');
+    });
+
+    // Notifications
+    Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('unread-count', 'unreadCount')->name('unread-count');
+        Route::post('read-all', 'readAll')->name('read-all');
+        Route::post('{notification}/read', 'read')->whereUuid('notification')->name('read');
+    });
 
     // Search and Discover
     Route::get('search', SearchController::class)->name('search');

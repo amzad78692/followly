@@ -97,7 +97,11 @@ class PushSender
         }
 
         $host = $config['sandbox'] ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
-        $topic = $device->platform === DevicePlatform::AppleWatch ? $config['watch_topic'] : $config['phone_topic'];
+        $topic = match (true) {
+            $device->platform === DevicePlatform::AppleWatch => $config['watch_topic'],
+            $device->app === DeviceToken::APP_MOBILE => $config['app_topic'],
+            default => $config['phone_topic'], // the watch companion
+        };
         $alert = $title !== null;
 
         $response = Http::timeout(10)

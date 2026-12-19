@@ -38,6 +38,9 @@ class NotificationResource extends Resource
             // Radar alerts only: the rules the post matched, and whether it is Breaking.
             'matched' => $this->when($this->type === 'keyword-alert', fn () => array_values($data['keywords'] ?? [])),
             'breaking' => $this->when($this->type === 'keyword-alert', fn () => (bool) ($data['breaking'] ?? false)),
+            'kinds' => $this->when($this->type === 'keyword-alert', fn () => array_values($data['kinds'] ?? ['keyword'])),
+            // GET /radar/alerts only: the matched post, null once it is deleted or hidden.
+            'post' => $this->when($this->relationLoaded('post'), fn () => $this->getRelation('post') ? new PostResource($this->getRelation('post')) : null),
         ];
     }
 }

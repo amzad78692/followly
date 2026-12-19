@@ -195,7 +195,7 @@ class SendKeywordAlerts implements ShouldQueue
         $this->deliver($user, $notification, $notification->kind(), true,
             ($breaking ? 'Breaking: ' : 'Alert: ').$labels[0],
             $post->influencer->name.': '.Str::limit($post->title ?: (string) $post->body, 80),
-            ['type' => 'keyword-alert', 'creator_slug' => $post->influencer->slug]);
+            ['type' => 'keyword-alert', 'creator_slug' => $post->influencer->slug, 'post_id' => $post->id]);
     }
 
     /**

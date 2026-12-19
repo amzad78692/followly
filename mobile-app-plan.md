@@ -20,7 +20,7 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Phase 1: API foundation
 - [x] Phase 2: Authentication API
 - [x] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
-- [ ] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
+- [x] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
 - [ ] Phase 5: API docs, tests, hardening and deploy
 - [ ] Phase 6: Flutter project setup and design system
 - [ ] Phase 7: App sign-in and onboarding
@@ -232,40 +232,45 @@ Lists are cursor pages. Posts carry `saved`, their creator's `following` and the
 
 ## Phase 4: Personal API
 
-**Estimate:** 1.5 weeks.
+**Estimate:** 1.5 weeks. **Done 2026-12-19.**
+
+Same rules as the website pages (`collections/*`, `radar`, `notifications`, `settings`, `watchlist`). Only the owner changes a collection (`CollectionPolicy`, 403 otherwise); another user's radar or notification is not found (404).
 
 ### Saved and watchlist
-- [ ] `POST /posts/{post}/save`, `DELETE /posts/{post}/save` (the saved list is already `GET /feed?scope=saved`)
-- [ ] `GET /me/watchlist`, `POST /influencers/{influencer}/watchlist`, `DELETE /influencers/{influencer}/watchlist`
+- [x] `POST /posts/{post}/save`, `DELETE /posts/{post}/save` (the saved list is already `GET /feed?scope=saved`); a hidden post can't be saved
+- [x] `GET /me/watchlist` (each starred creator with its 3 latest posts, `meta.limit` 10), `POST /influencers/{influencer}/watchlist`, `DELETE /influencers/{influencer}/watchlist`; the creator must be followed first and the list holds 10, as on the website
+- [x] `PUT /me/watchlist` with `influencer_ids` to reorder it (the website's up/down buttons)
 
 ### Collections
-- [ ] `GET /me/collections`, `POST /collections`, `PATCH /collections/{collection}`, `DELETE /collections/{collection}` (through `CollectionPolicy`)
-- [ ] Add and remove creators in a collection
-- [ ] Share / unshare / make public, returning the share link (`/c/{token}`)
-- [ ] `GET /collections/explore` and `GET /collections/shared/{token}`
-- [ ] Follow a collection and "follow all" its creators
+- [x] `GET /me/collections` (by name; `?influencer_id=` adds `has_influencer` for an "Add to collection" menu), `GET /me/collections/followed`, `POST /collections`, `GET /collections/{collection}` (own or public), `PATCH /collections/{collection}`, `DELETE /collections/{collection}` (through `CollectionPolicy`)
+- [x] `POST /collections/{collection}/cover` and `DELETE /collections/{collection}/cover` (multipart, up to 4 MB, as the website)
+- [x] Add and remove creators: `POST /collections/{collection}/influencers` (`influencer_ids`), `DELETE /collections/{collection}/influencers/{influencer}`
+- [x] Share / unshare / make public, returning the share link (`/c/{token}`) in `share_url`: `POST` and `DELETE /collections/{collection}/share`, `PUT /collections/{collection}/public`. Unsharing also makes it private, as on the website
+- [x] `GET /collections/explore` (`sort` popular, trending, recent, updated; `topic`; top 30 as on the website, featured ones in `meta.featured`) and `GET /collections/shared/{token}` (works for private shared links)
+- [x] Follow a public collection (`POST`/`DELETE /collections/{collection}/follow`) and "follow all" its creators (`POST /collections/{collection}/follow-all`, returns `followed_count`)
 
 ### Radar
-- [ ] `GET /radars`, `POST /radars`, `PATCH /radars/{radar}` (rename, toggle), `DELETE /radars/{radar}`
-- [ ] `GET /radar/alerts` (with `matched` and `breaking`) and `GET /radar/spiking`
-- [ ] `GET /radar/options`: creators and topics to pick from when adding a radar
-- [ ] `GET /radar/preferences` and `PATCH /radar/preferences` (alerts on/off and switches)
+- [x] `GET /radars` (`type` filter, `meta.counts` and `meta.max_per_type` 20), `POST /radars` (keyword, `influencer_id` or `topic_id`, optional `platforms`), `PATCH /radars/{radar}` (enabled, platforms, rename a keyword), `DELETE /radars/{radar}`. Duplicates and the 21st of a type are refused with the website's messages
+- [x] `GET /radar/alerts` (paginated, `type` creator/topic/keyword/breaking, each with `matched`, `kinds`, `breaking` and the matched `post`) and `GET /radar/spiking` (topics spiking now)
+- [x] `GET /radar/options`: followed creators and topics (featured first, 200) to pick from when adding a radar
+- [x] `GET /radar/preferences` and `PATCH /radar/preferences`: `alerts_enabled`, type × channel switches (only the ones sent change), quiet hours (`null` turns them off), plus labels and the phone's last time zone as a default
 
 ### Notifications and push
-- [ ] `GET /notifications` (paginated), `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET /notifications/unread-count`
-- [ ] `POST /devices` and `DELETE /devices`: register the FCM/APNs token with `android` or `ios`, linked to the current access token
-- [ ] Every push carries a `type` and target (`post`, `influencer`, `collection`, `notification`) so the app can open the right screen
-- [ ] APNs topic for the new app: `APNS_PHONE_TOPIC` is `com.followly.companion` today; add a topic for `com.followly.app` and pick it by the device's app (store an `app` field on `device_tokens`), so pushes reach both apps
-- [ ] Confirm `PushSender` sends phone pushes for new posts, keyword/Radar alerts and the digest, and respects `PUSH_MAX_PER_HOUR` and user preferences
+- [x] `GET /notifications` (paginated, the website's filters: all, unread, posts, alerts, system, creators, keywords, topics, breaking; `meta.unread_count`), `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET /notifications/unread-count`
+- [x] `POST /me/devices` and `DELETE /me/devices`: register the FCM/APNs token with `android`, `android_hms` or `ios` (watch platforms refused), linked to the current access token, so signing out stops pushes to that phone
+- [x] Every push carries a `type` and target: `new-post` and `keyword-alert` pushes already had `notification_id` and `creator_slug`; keyword alerts now also carry `post_id`; the daily summary is `daily-summary`. (Collections send no pushes)
+- [x] APNs topic for the new app: new `app` column on `device_tokens` (migration `2026_12_19_100000_add_app_to_device_tokens`, `mobile` for this app, null for the companion and watches) and `APNS_APP_TOPIC` (default `com.followly.app`); `APNS_PHONE_TOPIC` stays the companion's
+- [x] Checked `PushSender` / `SendPush`: new posts and Radar alerts push to phones through `NotificationPreferences` (per-type push switch, quiet hours, `PUSH_MAX_PER_HOUR`), the daily summary too. **One rule to decide before Phase 9:** when the user also has a watch registered, `SendPush` sends alerts to the watch only ("a phone copy would only be a duplicate"). That was written for the companion; with the new phone app, the phone gets no push while a watch is paired. Keep it, or send to both?
 
 ### Settings and account
-- [ ] `GET /me/settings` and `PATCH /me/settings`: notification preferences, email digest frequency, alert switches
-- [ ] `PATCH /me/profile`: name, username, bio, location; `POST /me/avatar`, `DELETE /me/avatar`, `POST /me/banner`, `DELETE /me/banner`
-- [ ] `PUT /me/password` (not shown for social-only accounts)
-- [ ] `DELETE /me`: account deletion with password or recent sign-in check, same cleanup as the web (required by Apple and Google)
+- [x] `GET /me/settings` and `PATCH /me/settings`: in-app, push, daily summary, email digest (daily, weekly, `null`/"off"), alerts on/off, muted platforms. (The type × channel switches live in `/radar/preferences`, as on the website)
+- [x] `PATCH /me/profile`: name, email (needs verifying again), username, bio, location, public; `POST /me/avatar` (2 MB), `DELETE /me/avatar`, `POST /me/banner` (4 MB), `DELETE /me/banner`
+- [x] `PUT /me/password`: current password required when the account has one; Google/Apple accounts set their first password without it, as on the website
+- [x] `DELETE /me` with `confirmation`: the password, or the account email for accounts without a password (as on the website); same cleanup (`User::deleteAccount()`), throttled
 
 ### Tests
-- [ ] Each endpoint: owner allowed, other users refused, validation errors
+- [x] Each endpoint: owner allowed, other users refused, validation errors (`SavedAndWatchlistTest`, `CollectionsTest`, `RadarAndNotificationsTest`, `AccountTest`: 36 tests). Full suite 676 passed
+- [ ] Docs only: Scramble can't read a few rules that depend on the signed-in user (`DELETE /me`, `PATCH /me/profile`, `PATCH /radars/{radar}`); tidy in Phase 5
 
 ---
 

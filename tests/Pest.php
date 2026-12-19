@@ -135,3 +135,21 @@ function actingAsMobile(?User $user = null): User
 
     return $user;
 }
+
+/**
+ * Every id of a cursor-paginated /api/v1 list, following next_cursor page by page.
+ */
+function allPages($test, string $uri, int $perPage = 2): array
+{
+    $ids = [];
+    $cursor = null;
+
+    do {
+        $separator = str_contains($uri, '?') ? '&' : '?';
+        $page = $test->getJson($uri.$separator.'per_page='.$perPage.($cursor ? '&cursor='.urlencode($cursor) : ''))->assertOk()->json();
+        $ids = [...$ids, ...array_column($page['data'], 'id')];
+        $cursor = $page['meta']['next_cursor'];
+    } while ($cursor);
+
+    return $ids;
+}

@@ -24,7 +24,10 @@ class CollectionResource extends Resource
             'followers_count' => (int) $this->followers_count,
             'share_url' => $this->share_token ? route('collections.shared', $this->share_token) : null,
             'influencers_count' => $this->whenCounted('influencers'),
+            'mine' => $request->user() !== null && $this->user_id === $request->user()->id,
             'following' => $this->whenHas('following', fn ($value) => (bool) $value),
+            // Only with ?influencer_id on GET /me/collections: whether it holds that creator.
+            'has_influencer' => $this->whenHas('has_influencer', fn ($value) => (bool) $value),
             'owner' => new PublicUserResource($this->whenLoaded('user')),
             'influencers' => InfluencerResource::collection($this->whenLoaded('influencers')),
             'created_at' => static::date($this->created_at),

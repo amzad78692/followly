@@ -96,6 +96,7 @@ return [
             'sandbox' => (bool) env('APNS_SANDBOX', false),
             'watch_topic' => env('APNS_WATCH_TOPIC', 'com.followly.watch'),
             'phone_topic' => env('APNS_PHONE_TOPIC', 'com.followly.companion'),
+            'app_topic' => env('APNS_APP_TOPIC', 'com.followly.app'), // the Followly phone app
         ],
 
         'hms' => [

@@ -11,10 +11,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DeviceToken extends Model
 {
+    /** `app` of tokens registered by the Followly phone app (/api/v1/me/devices). */
+    public const APP_MOBILE = 'mobile';
+
     protected $fillable = [
         'user_id',
         'personal_access_token_id',
         'platform',
+        'app',
         'token',
         'timezone',
         'last_seen_at',

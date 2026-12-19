@@ -6,6 +6,7 @@ use App\Http\Api\Marks;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\PostResource;
 use App\Models\Post;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PostController extends Controller
@@ -22,5 +23,24 @@ class PostController extends Controller
         Marks::posts(collect([$post]), $request->user());
 
         return new PostResource($post);
+    }
+
+    /**
+     * Save a post (the bookmark). Saving twice is fine. Saved posts are listed by GET /feed?scope=saved.
+     */
+    public function save(Request $request, Post $post): JsonResponse
+    {
+        abort_if($post->isHidden(), 404);
+
+        $request->user()->savedPosts()->syncWithoutDetaching([$post->id]);
+
+        return response()->json(['data' => ['saved' => true]]);
+    }
+
+    public function unsave(Request $request, Post $post): JsonResponse
+    {
+        $request->user()->savedPosts()->detach($post->id);
+
+        return response()->json(['data' => ['saved' => false]]);
     }
 }
