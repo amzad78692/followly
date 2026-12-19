@@ -104,5 +104,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('watch-pair-poll', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         RateLimiter::for('device-login', fn (Request $request) => Limit::perMinute(5)->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
         RateLimiter::for('watch-api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+
+        // Phone app (/api/v1): sign-in attempts per email and IP, everything else per user.
+        RateLimiter::for('mobile-auth', fn (Request $request) => Limit::perMinute(config('mobile.rate_limits.auth'))->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
+        RateLimiter::for('mobile-api', fn (Request $request) => Limit::perMinute(config('mobile.rate_limits.api'))->by($request->user()?->id ?: $request->ip()));
     }
 }

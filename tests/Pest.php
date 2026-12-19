@@ -2,6 +2,7 @@
 
 use App\Enums\Platform;
 use App\Models\Admin;
+use App\Models\User;
 use App\Platforms\Data\AccountData;
 use App\Platforms\PlatformManager;
 use Spatie\Permission\Models\Permission;
@@ -112,4 +113,22 @@ function superAdmin(array $attributes = []): Admin
     $admin->assignRole($role);
 
     return $admin;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Phone app API (/api/v1)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Send the following requests with a phone app token (`mobile` ability) for the user.
+ */
+function actingAsMobile(?User $user = null): User
+{
+    $user ??= User::factory()->create();
+
+    test()->withToken($user->createToken('Pixel 9', ['mobile'])->plainTextToken);
+
+    return $user;
 }

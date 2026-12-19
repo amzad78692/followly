@@ -17,7 +17,7 @@ Legend: `[x]` done · `[ ]` to do
 ## Progress
 
 - [ ] Phase 0: Decisions, accounts and design
-- [ ] Phase 1: API foundation
+- [x] Phase 1: API foundation
 - [ ] Phase 2: Authentication API
 - [ ] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
 - [ ] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
@@ -140,21 +140,24 @@ The selected tab is gold with the solid icon; the others are grey with the outli
 
 ## Phase 1: API foundation
 
-**Estimate:** 1 week.
+**Estimate:** 1 week. **Done 2026-12-19.**
 
-- [ ] Create `routes/api_v1.php`, loaded under the `/api/v1` prefix with the `api` middleware
-- [ ] Add the `mobile` token ability and the `auth:sanctum` + `abilities:mobile` middleware group
-- [ ] Rate limiters: `mobile-auth` (per email + IP) and `mobile-api` (per user)
-- [ ] Controllers in `App\Http\Controllers\Api\V1`, Form Requests in `App\Http\Requests\Api\V1`
-- [ ] One JSON error format for every error (`message`, `errors`, `code`), including 401, 403, 404, 422, 429 and 500
-- [ ] Return the API's 401 JSON for unauthenticated `/api/*` requests, never a redirect to `/login`
-- [ ] Cursor pagination helper (`data`, `meta.next_cursor`, `meta.has_more`) for feeds and lists
-- [ ] API Resources for the shared shapes: `UserResource`, `InfluencerResource` (compact and full), `InfluencerAccountResource`, `PostResource`, `TopicResource`, `CollectionResource`, `NotificationResource`
-- [ ] Image URLs: absolute, signed `img` route for remote images, with thumbnail sizes where Glide supports them
-- [ ] Dates as ISO 8601 UTC; counts as integers; enums as their string values
-- [ ] Locale header (`Accept-Language`) passed to `SetLocale`, so Arabic can be switched on later
-- [ ] `GET /api/v1/app/config`: minimum supported app version per platform, feature flags, store links, support and legal URLs
-- [ ] Tests: base API test helpers (`actingAsMobile()`), error format tests
+- [x] Create `routes/api_v1.php`, loaded under the `/api/v1` prefix (route names `api.v1.*`) with the `api` and `MobileClient` middleware, from `bootstrap/app.php`
+- [x] Add the `mobile` token ability and the `auth:sanctum` + `CheckAbilities:mobile` middleware group. Watch tokens are refused on `/api/v1` and mobile tokens on `/api/watch`
+- [x] Rate limiters: `mobile-auth` (per email + IP) and `mobile-api` (per user), set in `config/mobile.php`
+- [x] Controllers in `App\Http\Controllers\Api\V1`. Form Requests in `App\Http\Requests\Api\V1` start in Phase 2, with the first endpoints that need them
+- [x] One JSON error format for every error (`message`, `code`, `errors`), including 401, 403, 404, 422, 429 and 500 (`App\Http\Api\ApiError`). 404s never name the model; 500s hide details unless debug is on. The watch API's errors are unchanged
+- [x] Return the API's 401 JSON for unauthenticated `/api/*` requests, never a redirect to `/login`. `MobileClient` also forces JSON when the app forgets the `Accept` header
+- [x] Cursor pagination helper (`data`, `meta.next_cursor`, `meta.has_more`, `meta.per_page`) for feeds and lists (`App\Http\Api\Pagination`; `cursor` and `per_page` query parameters)
+- [x] API Resources for the shared shapes in `App\Http\Resources\V1`: `UserResource`, `PublicUserResource`, `InfluencerResource` (compact and full), `InfluencerAccountResource`, `PostResource`, `TopicResource`, `CategoryResource`, `CollectionResource`, `NotificationResource`
+- [x] Image URLs: absolute, signed `img` route for remote images, with sizes (avatars 160×160, covers 1200×400, post images 1080 wide)
+- [x] Dates as ISO 8601 UTC (`2026-12-01T10:00:00Z`); counts as integers; enums as their string values
+- [x] Locale header (`Accept-Language`) sets the app locale for supported languages (`en`, `ar`), so Arabic can be switched on later
+- [x] `X-App-Version` and `X-App-Platform` headers are added to the log context of every request
+- [x] `GET /api/v1/app/config`: minimum and latest app version per platform (with `update.required` / `update.available` when the app sends `platform` and `version`), feature flags, store links, support and legal URLs
+- [x] `GET /api/v1/me`: basic signed-in user (Phase 2 adds counts and settings)
+- [x] Tests: `actingAsMobile()` helper in `tests/Pest.php`; 28 tests for tokens, error format, rate limiting, locale, pagination, app config and resource shapes (`tests/Feature/Api/V1`)
+- [x] Scramble docs list the `/api/v1` routes
 
 ---
 
@@ -170,7 +173,7 @@ The selected tab is gold with the solid icon; the others are grey with the outli
 - [ ] `POST /auth/forgot-password`: sends the normal reset email; the link opens the web reset page
 - [ ] `POST /auth/email/resend` and `email_verified_at` in the user payload
 - [ ] `POST /auth/logout`: deletes the current token and its device push registration
-- [ ] `GET /me`: the signed-in user with settings summary and counts
+- [ ] `GET /me`: add the settings summary and counts (the basic endpoint exists since Phase 1)
 - [ ] Token naming per device; list and revoke sessions (`GET /me/sessions`, `DELETE /me/sessions/{id}`)
 - [ ] Tests: each flow, wrong password, throttling, invalid Google and Apple tokens, social account linking
 
@@ -239,6 +242,7 @@ The selected tab is gold with the solid icon; the others are grey with the outli
 - [ ] `GET /notifications` (paginated), `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET /notifications/unread-count`
 - [ ] `POST /devices` and `DELETE /devices`: register the FCM/APNs token with `android` or `ios`, linked to the current access token
 - [ ] Every push carries a `type` and target (`post`, `influencer`, `collection`, `notification`) so the app can open the right screen
+- [ ] APNs topic for the new app: `APNS_PHONE_TOPIC` is `com.followly.companion` today; add a topic for `com.followly.app` and pick it by the device's app (store an `app` field on `device_tokens`), so pushes reach both apps
 - [ ] Confirm `PushSender` sends phone pushes for new posts, keyword/Radar alerts and the digest, and respects `PUSH_MAX_PER_HOUR` and user preferences
 
 ### Settings and account
