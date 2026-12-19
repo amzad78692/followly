@@ -15,6 +15,7 @@ use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\V1\UserResource;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ use Illuminate\Validation\ValidationException;
  * The token carries the `mobile` ability and is named after the device, so the user can see
  * and sign out their devices.
  */
+#[Group('Sign-in', 'Email, Google and Apple sign-in. Returns a bearer token with the `mobile` ability.', weight: 1)]
 class AuthController extends Controller
 {
     public function register(RegisterRequest $request): JsonResponse

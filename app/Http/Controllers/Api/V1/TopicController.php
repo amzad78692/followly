@@ -6,6 +6,7 @@ use App\Http\Api\Marks;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\TopicResource;
 use App\Models\Topic;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
 /**
  * Topics the user follows shape For You. Anyone can add a topic by name, as on the website.
  */
+#[Group('Topics', weight: 5)]
 class TopicController extends Controller
 {
     /**

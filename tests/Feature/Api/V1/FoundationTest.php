@@ -7,6 +7,8 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
@@ -93,6 +95,20 @@ describe('errors', function () {
             ->assertStatus(500)
             ->assertJsonPath('code', 'server_error')
             ->assertJsonMissing(['message' => 'secret detail']);
+    });
+
+    it('logs server errors with the app version and platform', function () {
+        $logged = [];
+        Log::listen(function (MessageLogged $event) use (&$logged) {
+            $logged[] = $event;
+        });
+
+        $this->withHeaders(['X-App-Version' => '1.0.0', 'X-App-Platform' => 'ios'])->get('/api/v1/_test/boom')->assertStatus(500);
+
+        $error = collect($logged)->firstWhere('level', 'error');
+        expect($error)->not->toBeNull()
+            ->and($error->message)->toContain('secret detail')
+            ->and(Log::sharedContext())->toMatchArray(['app_version' => '1.0.0', 'app_platform' => 'ios']);
     });
 
     it('returns 429 with Retry-After once the limit is used up', function () {

@@ -7,6 +7,7 @@ use App\Http\Middleware\RecordActivity;
 use App\Platforms\PlatformManager;
 use App\Policies\ActivityPolicy;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
+use Dedoc\Scramble\Scramble;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -98,6 +99,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewApiDocs', function ($user = null) {
             return auth('admin')->check();
         });
+
+        // The phone app's API as its own document: /docs/api/v1 (admins only, like /docs/api).
+        // Exported for the app team with `php artisan scramble:export --api=v1 --path=docs/api/v1.json`.
+        Scramble::registerApi('v1', [
+            'api_path' => 'api/v1',
+            'info' => [
+                'version' => config('mobile.api_version'),
+                'description' => file_get_contents(resource_path('docs/api-v1.md')),
+            ],
+        ])
+            ->expose(ui: 'docs/api/v1', document: 'docs/api/v1.json');
 
         // Named so each route counts separately: a watch polling must not use up its login attempts.
         RateLimiter::for('watch-pair-start', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));

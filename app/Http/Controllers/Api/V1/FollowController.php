@@ -7,6 +7,7 @@ use App\Http\Api\Pagination;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\FollowResource;
 use App\Models\Influencer;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  * Following creators: My Creators (the website's /influencers), follow, unfollow, and how a
  * creator is followed (which accounts, notifications, pinned).
  */
+#[Group('Creators', weight: 6)]
 class FollowController extends Controller
 {
     /**

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Request;
 
 /**
  * What the app needs before sign-in: whether this version must update, which features are on,
  * and where the store, support and legal pages are.
  */
+#[Group('App', 'Settings the app reads before anyone signs in: versions, store links and features.', weight: 0)]
 class AppConfigController extends Controller
 {
     public function __invoke(Request $request): array

@@ -6,9 +6,11 @@ use App\Http\Api\Marks;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\PostResource;
 use App\Models\Post;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+#[Group('My Feed', weight: 3)]
 class PostController extends Controller
 {
     /**

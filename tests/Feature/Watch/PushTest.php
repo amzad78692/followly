@@ -335,6 +335,20 @@ it('sends alerts to the watch only when a user has a watch and a phone', functio
     Http::assertNotSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'phone');
 });
 
+it('sends alerts to the watch and the Followly phone app, but not the companion', function () {
+    useFcm();
+    fakeFcm();
+    addDevice($this->user, 'wear_os', 'watch');
+    addDevice($this->user, 'android', 'companion');
+    addDevice($this->user, 'android', 'phone-app')->update(['app' => DeviceToken::APP_MOBILE]);
+
+    syncFresh($this->account);
+
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'watch');
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'phone-app');
+    Http::assertNotSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'companion');
+});
+
 it('sends alerts to the phone companion when there is no watch app', function () {
     useFcm();
     fakeFcm();

@@ -11,6 +11,7 @@ use App\Platforms\Data\AccountData;
 use App\Platforms\Exceptions\PlatformException;
 use App\Support\InfluencerImporter;
 use App\Support\InfluencerLookup;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +29,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Keys are a stored account's id ("12") or "new:<platform>" for a found account.
  */
+#[Group('Creators', weight: 6)]
 class AddCreatorController extends Controller
 {
     protected const TTL_MINUTES = 30;

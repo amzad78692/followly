@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -11,6 +12,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * The devices signed in to the account: phones running the app, and watches or the watch
  * companion. Signing one out deletes its token and its push registration.
  */
+#[Group('Account', weight: 2)]
 class SessionController extends Controller
 {
     public function index(Request $request): array

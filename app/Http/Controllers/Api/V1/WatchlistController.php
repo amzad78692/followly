@@ -9,6 +9,7 @@ use App\Http\Resources\V1\InfluencerResource;
 use App\Http\Resources\V1\PostResource;
 use App\Models\Follow;
 use App\Models\Influencer;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -18,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  * The Watchlist: up to ten followed creators the user starred, in the user's order. The same
  * rules as the star on the website (livewire/influencer-actions and pages/watchlist).
  */
+#[Group('Creators', weight: 6)]
 class WatchlistController extends Controller
 {
     /** The website's influencer-actions WATCHLIST_LIMIT. */

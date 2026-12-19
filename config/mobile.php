@@ -6,6 +6,11 @@
 */
 
 return [
+    /*
+    | Version of the /api/v1 contract shown in the API docs. Additions keep v1; a change that
+    | breaks old app builds needs /api/v2.
+    */
+    'api_version' => '1.0.0',
 
     // Versions are "major.minor.patch". Below the minimum the app must update before it can be used;
     // below the latest it may show a gentle "update available" message.

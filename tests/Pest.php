@@ -5,6 +5,7 @@ use App\Models\Admin;
 use App\Models\User;
 use App\Platforms\Data\AccountData;
 use App\Platforms\PlatformManager;
+use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Fakes\FakeDriver;
@@ -24,6 +25,11 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
  // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Feature');
+
+// The phone API must not load relations one row at a time: a lazy load in a list fails the test.
+pest()->beforeEach(fn () => Model::preventLazyLoading())
+    ->afterEach(fn () => Model::preventLazyLoading(false))
+    ->in('Feature/Api');
 
 /*
 |--------------------------------------------------------------------------

@@ -12,6 +12,7 @@ use App\Http\Resources\V1\InfluencerResource;
 use App\Http\Resources\V1\PostResource;
 use App\Models\Influencer;
 use App\Models\InfluencerAccount;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,7 @@ use Illuminate\Validation\Rule;
 /**
  * A creator's profile, as on the website's /influencers/{slug}. Creators are addressed by slug.
  */
+#[Group('Creators', 'Creator profiles, following, adding a creator and the Watchlist.', weight: 6)]
 class InfluencerController extends Controller
 {
     public function show(Request $request, Influencer $influencer): InfluencerResource

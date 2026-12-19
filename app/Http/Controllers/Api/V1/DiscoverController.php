@@ -12,6 +12,7 @@ use App\Models\Country;
 use App\Models\Influencer;
 use App\Models\Taxonomy;
 use App\Models\Topic;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -20,6 +21,7 @@ use Illuminate\Http\Request;
  * suggested (Suggested for you) and trending (Trending Now and Rising This Week). category is a
  * category slug and country an ISO2 code; both narrow the creators.
  */
+#[Group('Search and Discover', weight: 7)]
 class DiscoverController extends Controller
 {
     public function index(Request $request, Recommendations $recommendations, TrendingRanker $ranker): array

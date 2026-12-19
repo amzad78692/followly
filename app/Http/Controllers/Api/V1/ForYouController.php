@@ -15,6 +15,7 @@ use App\Http\Resources\V1\TopicResource;
 use App\Models\Influencer;
 use App\Models\Topic;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
  * followed topics, ranked by the user's Recommendation Controls; the onboarding that picks the
  * first topics and creators; and the controls themselves.
  */
+#[Group('For You', 'The personal mix and its onboarding.', weight: 4)]
 class ForYouController extends Controller
 {
     public const MIXES = ['followed', 'balanced', 'discovery'];

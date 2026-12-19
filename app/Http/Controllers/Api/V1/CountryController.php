@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Country;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Support\Facades\Cache;
 
+#[Group('Search and Discover', weight: 7)]
 class CountryController extends Controller
 {
     /**

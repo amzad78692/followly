@@ -7,9 +7,13 @@ use App\Enums\Platform;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\UserResource;
 use App\Models\User;
+use Closure;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -17,6 +21,7 @@ use Illuminate\Validation\Rules\Password;
  * The signed-in user: profile, notification settings, password and deleting the account. The
  * same rules as pages/settings on the website.
  */
+#[Group('Account', 'The signed-in user: profile, settings, password, account deletion, sessions and push tokens.', weight: 2)]
 class MeController extends Controller
 {
     public function show(Request $request): UserResource
@@ -75,8 +80,8 @@ class MeController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['sometimes', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
-            'username' => ['sometimes', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', Rule::unique(User::class)->ignore($user->id)],
+            'email' => ['sometimes', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($request->user()?->id)],
+            'username' => ['sometimes', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', Rule::unique(User::class)->ignore($request->user()?->id)],
             'bio' => ['sometimes', 'nullable', 'string', 'max:300'],
             'location' => ['sometimes', 'nullable', 'string', 'max:100'],
             'public' => ['sometimes', 'boolean'],
@@ -154,12 +159,13 @@ class MeController extends Controller
     {
         $user = $request->user();
 
-        $request->validate(['confirmation' => $user->password
-            ? ['required', 'string', 'current_password:sanctum']
-            : ['required', 'string', Rule::in([$user->email])]], [
-                'confirmation.current_password' => 'The password is incorrect.',
-                'confirmation.in' => 'Type your email address to confirm.',
-            ]);
+        $request->validate(['confirmation' => ['required', 'string', function (string $attribute, string $value, Closure $fail) use ($user) {
+            if ($user->password && ! Hash::check($value, $user->password)) {
+                $fail('The password is incorrect.');
+            } elseif (! $user->password && Str::lower(trim($value)) !== Str::lower($user->email)) {
+                $fail('Type your email address to confirm.');
+            }
+        }]]);
 
         $user->deleteAccount();
 

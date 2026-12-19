@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Api\Pagination;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\NotificationResource;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ use Illuminate\Validation\Rule;
 /**
  * In-app notifications: the bell. The same filters as pages/notifications on the website.
  */
+#[Group('Notifications', weight: 10)]
 class NotificationController extends Controller
 {
     /** pages/notifications filters. */

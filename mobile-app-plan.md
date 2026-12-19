@@ -21,7 +21,7 @@ Legend: `[x]` done · `[ ]` to do
 - [x] Phase 2: Authentication API
 - [x] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
 - [x] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
-- [ ] Phase 5: API docs, tests, hardening and deploy
+- [ ] Phase 5: API docs, tests, hardening and deploy (all done except the staging server and production deploy, which need you)
 - [ ] Phase 6: Flutter project setup and design system
 - [ ] Phase 7: App sign-in and onboarding
 - [ ] Phase 8: App core screens
@@ -260,7 +260,7 @@ Same rules as the website pages (`collections/*`, `radar`, `notifications`, `set
 - [x] `POST /me/devices` and `DELETE /me/devices`: register the FCM/APNs token with `android`, `android_hms` or `ios` (watch platforms refused), linked to the current access token, so signing out stops pushes to that phone
 - [x] Every push carries a `type` and target: `new-post` and `keyword-alert` pushes already had `notification_id` and `creator_slug`; keyword alerts now also carry `post_id`; the daily summary is `daily-summary`. (Collections send no pushes)
 - [x] APNs topic for the new app: new `app` column on `device_tokens` (migration `2026_12_19_100000_add_app_to_device_tokens`, `mobile` for this app, null for the companion and watches) and `APNS_APP_TOPIC` (default `com.followly.app`); `APNS_PHONE_TOPIC` stays the companion's
-- [x] Checked `PushSender` / `SendPush`: new posts and Radar alerts push to phones through `NotificationPreferences` (per-type push switch, quiet hours, `PUSH_MAX_PER_HOUR`), the daily summary too. **One rule to decide before Phase 9:** when the user also has a watch registered, `SendPush` sends alerts to the watch only ("a phone copy would only be a duplicate"). That was written for the companion; with the new phone app, the phone gets no push while a watch is paired. Keep it, or send to both?
+- [x] Checked `PushSender` / `SendPush`: new posts and Radar alerts push to phones through `NotificationPreferences` (per-type push switch, quiet hours, `PUSH_MAX_PER_HOUR`), the daily summary too. **Decided:** alerts go to both the watch and the phone app. `SendPush` now sends to the watches plus every `app = mobile` phone; the watch companion is still skipped when a watch is paired (its copy would be a duplicate), and silent refreshes still go to watches only (done in Phase 5).
 
 ### Settings and account
 - [x] `GET /me/settings` and `PATCH /me/settings`: in-app, push, daily summary, email digest (daily, weekly, `null`/"off"), alerts on/off, muted platforms. (The type × channel switches live in `/radar/preferences`, as on the website)
@@ -270,23 +270,24 @@ Same rules as the website pages (`collections/*`, `radar`, `notifications`, `set
 
 ### Tests
 - [x] Each endpoint: owner allowed, other users refused, validation errors (`SavedAndWatchlistTest`, `CollectionsTest`, `RadarAndNotificationsTest`, `AccountTest`: 36 tests). Full suite 676 passed
-- [ ] Docs only: Scramble can't read a few rules that depend on the signed-in user (`DELETE /me`, `PATCH /me/profile`, `PATCH /radars/{radar}`); tidy in Phase 5
+- [x] Docs only: Scramble couldn't read a few rules that depend on the signed-in user (`DELETE /me`, `PATCH /me/profile`, `PATCH /radars/{radar}`); rewritten in Phase 5, same behaviour
 
 ---
 
 ## Phase 5: API docs, tests, hardening and deploy
 
-**Estimate:** 0.5–1 week.
+**Estimate:** 0.5–1 week. **Code done 2026-12-19**; the staging server and production deploy are yours (steps below).
 
-- [ ] Scramble docs cover `/api/v1` with grouped tags; export `api.json` for the app team
-- [ ] Postman (or Bruno) collection and environment for local, staging and production
-- [ ] Full Pest suite green; add a contract test that every v1 endpoint returns the documented shape
-- [ ] N+1 check on feed, creator and Discover endpoints (eager loading, `preventLazyLoading` in tests)
-- [ ] Response caching where the web already caches (Discover, categories, countries)
-- [ ] Security review: authorization on every route, throttles, no private fields in resources, token abilities
-- [ ] Logging of API errors with the app version (`X-App-Version` header) and platform
-- [ ] Staging server with the API and test accounts for the app team and store reviewers
-- [ ] Deploy to production (follow the readme deploy checklist; `php artisan migrate --force` if new tables)
+- [x] Scramble docs cover `/api/v1` as their own document (`/docs/api/v1` for admins) with 11 grouped sections in tab order (App, Sign-in, Account, My Feed, For You, Topics, Creators, Search and Discover, Collections, Radar, Notifications) and an introduction on sign-in, headers, errors, cursor pages and dates (`resources/docs/api-v1.md`); bearer auth marked on protected endpoints. Exported for the app team to `docs/api/v1.json` (66 paths, no warnings)
+- [x] Postman environments for local, staging and production in `docs/api/postman/`; the collection itself is `v1.json` imported into Postman (or Bruno/Insomnia), so it never goes stale. How-to in `docs/api/README.md`. Staging and production hosts are placeholders until the servers exist
+- [x] Full Pest suite green (697 tests). `ContractTest`: every v1 route is named, throttled, needs a token with the `mobile` ability (except the 6 sign-in/config routes), answers 401 in the error shape without one, is in `docs/api/v1.json`, and every GET endpoint returns the keys the document lists
+- [x] N+1 check: lazy loading is an error in all API tests (`preventLazyLoading` for `tests/Feature/Api`), and `QueryCountTest` checks 12 lists (feed both sorts, my creators, my collections, Explore, radars, Radar alerts and options, notifications, followed topics, search, Discover) run the same number of queries for 10 rows as for 2. Nothing needed fixing
+- [x] Caching: countries (1 hour) and now categories (10 minutes) are cached; Discover's trending data comes from `Pulse`, which already caches; personal lists are not cached, as on the website
+- [x] Security review: auth, ability and throttle on every route (now enforced by `ContractTest`); objects scoped to their owner (collections through `CollectionPolicy`, radars, notifications, sessions, push tokens, follows); hidden posts never returned; updates take only validated fields; uploads are images with size limits (no SVG); sign-in failures and password reset don't reveal whether an account exists; 500s hide details. Fixed: a collection owner's `profile_url` is now null when their profile is private. No Apple refresh tokens are stored, so deleting an account has nothing to revoke at Apple
+- [x] Logging of API errors with the app version (`X-App-Version`) and platform (`X-App-Platform`) through the log's shared context; a test checks it
+- [x] `php artisan mobile:test-account {email}`: verified account with a password (shown once), following the 10 most tracked creators, for the app team and the App Store / Google Play reviewers
+- [ ] Staging server with the API and test accounts for the app team and store reviewers (needs a server; then fill `STAGING-HOST` in the Postman environment)
+- [ ] Deploy to production: follow "Deploy checklist (phone app API)" in `readme.md` (new `.env` keys, `php artisan migrate --force` for `device_tokens.app`)
 
 ---
 

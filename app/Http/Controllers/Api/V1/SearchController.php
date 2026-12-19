@@ -11,6 +11,7 @@ use App\Http\Resources\V1\PostResource;
 use App\Http\Resources\V1\TopicResource;
 use App\Models\Country;
 use App\Models\Topic;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +19,7 @@ use Illuminate\Validation\Rule;
  * Search, as on the website's /search and the Discover search: creators, posts, topics,
  * categories and countries. type narrows it to one group; limit is per group.
  */
+#[Group('Search and Discover', weight: 7)]
 class SearchController extends Controller
 {
     public const TYPES = ['all', 'influencers', 'posts', 'topics', 'places'];

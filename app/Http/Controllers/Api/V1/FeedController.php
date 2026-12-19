@@ -11,6 +11,7 @@ use App\Http\Resources\V1\PostResource;
 use App\Models\Collection;
 use App\Models\Post;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,7 @@ use Illuminate\Validation\Rule;
  * - platform: one platform, or all when left out
  * - sort: smart (default, the SmartFeed ranking) or latest; saved posts are always newest save first
  */
+#[Group('My Feed', 'Posts from followed creators, and saving posts.', weight: 3)]
 class FeedController extends Controller
 {
     public function index(Request $request, SmartFeed $smartFeed): JsonResponse

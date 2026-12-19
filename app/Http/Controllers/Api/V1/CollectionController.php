@@ -9,6 +9,7 @@ use App\Http\Resources\V1\CollectionResource;
 use App\Models\Collection;
 use App\Models\Influencer;
 use App\Models\User;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ use Illuminate\Validation\Rule;
  * only the owner changes a collection (CollectionPolicy), a shared link can be private, and
  * only public collections can be followed.
  */
+#[Group('Collections', 'The user\'s collections, sharing, Explore and following collections.', weight: 8)]
 class CollectionController extends Controller
 {
     /** pages/collections/explore SORTS. */

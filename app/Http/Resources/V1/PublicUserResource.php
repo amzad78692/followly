@@ -19,7 +19,8 @@ class PublicUserResource extends Resource
             'name' => $this->name,
             'username' => $this->username,
             'avatar' => $this->avatarUrl(),
-            'profile_url' => $this->username ? $this->profileUrl() : null,
+            // A private profile (/u/{username}) is not found for anyone else, so no link to it.
+            'profile_url' => $this->username && $this->is_public ? $this->profileUrl() : null,
         ];
     }
 }

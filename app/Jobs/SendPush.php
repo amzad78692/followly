@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\DeviceToken;
 use App\Models\User;
 use App\Watch\PushSender;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,9 +35,15 @@ class SendPush implements ShouldQueue
         }
 
         $watches = $user->deviceTokens->filter(fn ($device) => $device->platform->isWatch());
+        $phoneApp = $user->deviceTokens->filter(fn ($device) => $device->app === DeviceToken::APP_MOBILE);
 
-        // A watch app alerts by itself, so a phone copy would only be a duplicate.
-        $devices = $watches->isNotEmpty() || $this->title === null ? $watches : $user->deviceTokens;
+        // A watch app alerts by itself, so a watch companion copy would only be a duplicate. The
+        // Followly phone app is its own app and alerts too; silent refreshes are for watches only.
+        $devices = match (true) {
+            $this->title === null => $watches,
+            $watches->isNotEmpty() => $watches->concat($phoneApp),
+            default => $user->deviceTokens,
+        };
 
         $data = [...$this->data, 'unread_count' => $user->unreadNotifications()->count()];
 

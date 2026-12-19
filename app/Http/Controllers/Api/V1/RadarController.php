@@ -18,6 +18,7 @@ use App\Models\Radar;
 use App\Models\Topic;
 use App\Models\User;
 use App\Notifications\NotificationPreferences;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ use Illuminate\Validation\ValidationException;
  * Radar: alerts about creators, topics and keywords, the alerts they raised, and the Smart
  * Notifications preferences. The same rules as pages/radar on the website.
  */
+#[Group('Radar', 'Alerts about creators, topics and keywords, and Smart Notifications preferences.', weight: 9)]
 class RadarController extends Controller
 {
     /** pages/radar MAX_PER_TYPE: most radars of each type. */
@@ -93,14 +95,19 @@ class RadarController extends Controller
     public function update(Request $request, int $radar): RadarResource
     {
         $user = $request->user();
-        $radar = $user->radars()->findOrFail($radar);
+        $radar = Radar::whereBelongsTo($user)->findOrFail($radar);
 
         $validated = $request->validate([
             'enabled' => ['sometimes', 'boolean'],
             'platforms' => ['sometimes', 'nullable', 'array'],
             'platforms.*' => [Rule::enum(Platform::class)],
-            'keyword' => $radar->type === RadarType::Keyword ? ['sometimes', 'string', 'min:2', 'max:50'] : ['prohibited'],
+            // Keyword radars only: the others are named after their creator or topic.
+            'keyword' => ['sometimes', 'string', 'min:2', 'max:50'],
         ]);
+
+        if (isset($validated['keyword']) && $radar->type !== RadarType::Keyword) {
+            throw ValidationException::withMessages(['keyword' => 'Only keyword alerts can be renamed.']);
+        }
 
         if (isset($validated['keyword'])) {
             $keyword = Str::squish($validated['keyword']);
