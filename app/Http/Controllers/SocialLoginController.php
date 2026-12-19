@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Auth\SocialIdentity;
+use App\Auth\SocialSignIn;
+use App\Auth\SocialSignInException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Socialite;
 use Throwable;
@@ -19,7 +19,7 @@ class SocialLoginController extends Controller
         return $this->driver($provider)->redirect();
     }
 
-    public function callback(string $provider): RedirectResponse
+    public function callback(string $provider, SocialSignIn $signIn): RedirectResponse
     {
         try {
             $social = $this->driver($provider)->user();
@@ -30,44 +30,16 @@ class SocialLoginController extends Controller
             return $this->fail('We could not sign you in. Please try again.');
         }
 
-        $column = "{$provider}_id";
-        $email = Str::lower((string) $social->getEmail());
-        $verified = filter_var($social->getRaw()['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
-
-        $user = User::where($column, $social->getId())->first();
-
-        if (! $user && $email !== '') {
-            $user = User::where('email', $email)->first();
-
-            // Only link to an existing account when the provider has verified that the email belongs to this person.
-            if ($user && ! $verified) {
-                return $this->fail('Sign in with your password, then try again.');
-            }
-
-            $user?->forceFill([$column => $social->getId()]);
-        }
-
-        if (! $user) {
-            if ($email === '') {
-                return $this->fail('Your account did not share an email address, so we could not sign you in.');
-            }
-
-            // Apple sends the name on the first login only, and it is user input.
-            $name = Str::limit(trim(strip_tags((string) $social->getName())), 255, '') ?: Str::before($email, '@');
-
-            $user = User::create(['name' => $name, 'email' => $email]);
-            $user->forceFill([$column => $social->getId()]);
-            $isNew = true;
-        }
-
-        if ($verified && ! $user->email_verified_at) {
-            $user->forceFill(['email_verified_at' => now()]);
-        }
-
-        $user->save();
-
-        if ($isNew ?? false) {
-            event(new Registered($user));
+        try {
+            [$user] = $signIn->resolve(new SocialIdentity(
+                provider: $provider,
+                id: (string) $social->getId(),
+                email: $social->getEmail(),
+                emailVerified: filter_var($social->getRaw()['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                name: $social->getName(),
+            ));
+        } catch (SocialSignInException $e) {
+            return $this->fail($e->getMessage());
         }
 
         Auth::login($user, remember: true);

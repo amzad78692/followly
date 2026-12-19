@@ -18,7 +18,7 @@ Legend: `[x]` done · `[ ]` to do
 
 - [ ] Phase 0: Decisions, accounts and design
 - [x] Phase 1: API foundation
-- [ ] Phase 2: Authentication API
+- [x] Phase 2: Authentication API
 - [ ] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
 - [ ] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
 - [ ] Phase 5: API docs, tests, hardening and deploy
@@ -163,19 +163,25 @@ The selected tab is gold with the solid icon; the others are grey with the outli
 
 ## Phase 2: Authentication API
 
-**Estimate:** 1 week.
+**Estimate:** 1 week. **Done 2026-12-19.**
 
-- [ ] `POST /auth/register`: name, email, password, device name → user + token
-- [ ] `POST /auth/login`: email, password, device name → user + token
-- [ ] `POST /auth/google`: Google ID token from the app → verified with Google → find or create the user (reuse `SocialLoginController` rules) → token
-- [ ] `POST /auth/apple`: Apple identity token + nonce (+ name on first sign-in) → verified with Apple's keys → find or create the user → token
-- [ ] Link a social login to an existing account with the same verified email, as the web does
-- [ ] `POST /auth/forgot-password`: sends the normal reset email; the link opens the web reset page
-- [ ] `POST /auth/email/resend` and `email_verified_at` in the user payload
-- [ ] `POST /auth/logout`: deletes the current token and its device push registration
-- [ ] `GET /me`: add the settings summary and counts (the basic endpoint exists since Phase 1)
-- [ ] Token naming per device; list and revoke sessions (`GET /me/sessions`, `DELETE /me/sessions/{id}`)
-- [ ] Tests: each flow, wrong password, throttling, invalid Google and Apple tokens, social account linking
+Every sign-in answers `{"data": {"token", "token_type": "Bearer", "new_user", "user"}}`, with 201 for a new account and 200 otherwise.
+
+- [x] `POST /auth/register`: name, email, password, `terms` (accepted), device name → user + token. Same rules as the web register page; no password confirmation field (the app shows the password on request)
+- [x] `POST /auth/login`: email, password, device name → user + token. Accounts that only use Google or Apple have no password and are refused
+- [x] `POST /auth/google`: Google ID token from the app → signature checked against Google's public keys (cached for an hour), issuer, expiry and audience (`GOOGLE_CLIENT_ID` or one of `GOOGLE_MOBILE_CLIENT_IDS`) → find or create the user → token
+- [x] `POST /auth/apple`: Apple identity token + raw nonce (+ `given_name` / `family_name` on first sign-in) → verified with Apple's keys, the SHA-256 of the nonce, and the audience `APPLE_BUNDLE_IDS` (`com.followly.app`) → find or create the user → token
+- [x] Link a social login to an existing account with the same verified email, as the web does. The rules now live in one class, `App\Auth\SocialSignIn`, used by both the website callback and the API
+- [x] `POST /auth/forgot-password`: sends the normal reset email (the link opens the web reset page); same answer whether or not the account exists
+- [x] `POST /auth/email/resend` (6 a minute) and `email_verified` in the user payload
+- [x] `POST /auth/logout`: deletes the current token and its device push registration
+- [x] `GET /me`: adds `meta.counts` (following, collections, saved posts, watchlist, unread notifications) and `meta.settings` (notification switches, digest, muted platforms)
+- [x] Token named after the device; list and revoke sessions (`GET /me/sessions` marks the current one and tells phones from watches; `DELETE /me/sessions/{id}`)
+- [x] Sign-in routes limited per email and IP (`mobile-auth`)
+- [x] `firebase/php-jwt` is now a direct dependency (it was already installed through Google's packages)
+- [x] `.env.example` lists the Google and Apple sign-in settings, including the new `GOOGLE_MOBILE_CLIENT_IDS` and `APPLE_BUNDLE_IDS`
+- [x] Tests: 29 tests for each flow, wrong password, social-only accounts, throttling, Google tokens (wrong audience, issuer, key, expired, not configured), Apple tokens (nonce, bad token, returning user without name), social account linking, reset and verification emails, logout and sessions
+- [ ] Before release: fill `GOOGLE_MOBILE_CLIENT_IDS` with the Android and iOS client IDs and confirm `APPLE_BUNDLE_IDS` once the app IDs are registered (Phase 0)
 
 ---
 
