@@ -39,6 +39,20 @@ return [
         'radar' => (bool) env('MOBILE_RADAR', true),
     ],
 
+    /*
+    | App links: web addresses that open in the phone app when it is installed, served at
+    | /.well-known/apple-app-site-association and /.well-known/assetlinks.json. The team ID is
+    | the Apple developer team's; the fingerprints are the SHA-256 of the Android signing keys
+    | (Play's app signing key and the upload key), comma separated.
+    */
+    'app_links' => [
+        'ios_team_id' => env('MOBILE_IOS_TEAM_ID', env('APPLE_TEAM_ID')),
+        'ios_bundle_ids' => ['com.followly.app'],
+        'android_package' => 'com.followly.app',
+        'android_sha256' => array_values(array_filter(array_map('trim', explode(',', (string) env('MOBILE_ANDROID_SHA256', ''))))),
+        'paths' => ['/influencers/*', '/c/*'],
+    ],
+
     // List sizes for cursor-paginated endpoints: the app may ask for a page size up to max.
     'per_page' => [
         'default' => 20,

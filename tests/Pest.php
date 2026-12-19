@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platforms\Data\AccountData;
 use App\Platforms\PlatformManager;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Fakes\FakeDriver;
@@ -158,4 +159,48 @@ function allPages($test, string $uri, int $perPage = 2): array
     } while ($cursor);
 
     return $ids;
+}
+
+/**
+ * @return array{0: string, 1: string} private and public key in PEM form
+ */
+function makeKey(array $options): array
+{
+    // PHP on Windows may have no openssl.cnf, and key generation needs one.
+    $config = tempnam(sys_get_temp_dir(), 'ssl');
+    file_put_contents($config, "[req]\ndefault_bits=2048\ndistinguished_name=dn\n[dn]\n");
+    $options['config'] = $config;
+
+    $key = openssl_pkey_new($options);
+    openssl_pkey_export($key, $pem, null, $options);
+
+    return [$pem, openssl_pkey_get_details($key)['key']];
+}
+
+function makeRsaKey(): string
+{
+    return makeKey(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA])[0];
+}
+
+function useFcm(): void
+{
+    $pem = makeRsaKey();
+
+    $path = tempnam(sys_get_temp_dir(), 'fcm');
+    file_put_contents($path, json_encode([
+        'project_id' => 'followly',
+        'client_email' => 'push@followly.iam.gserviceaccount.com',
+        'private_key' => $pem,
+        'token_uri' => 'https://oauth2.googleapis.com/token',
+    ]));
+
+    config(['services.push.fcm_credentials' => $path]);
+}
+
+function fakeFcm(int $status = 200): void
+{
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'google-token']),
+        'fcm.googleapis.com/*' => Http::response([], $status),
+    ]);
 }

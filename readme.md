@@ -75,7 +75,8 @@ The API of the Followly Android and iOS apps (`com.followly.app`). Plan and prog
    - `MOBILE_*`: minimum and latest app versions, store links, rate limits. Raise `MOBILE_*_MIN_VERSION` only when old app builds must stop working.
    - `GOOGLE_MOBILE_CLIENT_IDS`: the Android and iOS OAuth client ids from Google Cloud, comma separated. Google sign-in in the app is refused until this is set.
    - `APPLE_BUNDLE_IDS`: `com.followly.app` (plus the web Service ID already in `APPLE_CLIENT_ID`).
-   - `APNS_APP_TOPIC`: `com.followly.app`. `FCM_CREDENTIALS_PATH` and the `APNS_*` keys are the ones the watch apps already use; the Firebase project and APNs key must include the new app.
+   - Push: the phone app gets its pushes through FCM on Android and iOS, with the `FCM_CREDENTIALS_PATH` the watch apps already use. In the Firebase console, add the Android app `com.followly.app` and the iOS app `com.followly.app` to that project, and upload the APNs key there (Project settings, Cloud Messaging) so Firebase can reach iPhones.
+   - `MOBILE_IOS_TEAM_ID` (defaults to `APPLE_TEAM_ID`) and `MOBILE_ANDROID_SHA256`: turn on `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, so creator and shared collection links open the app.
 4. `php artisan migrate --force` (adds `device_tokens.app`, migration `2026_12_19_100000`).
 5. `php artisan optimize`, then `php artisan queue:restart`.
 6. Test accounts for the app team and the store reviewers: `php artisan mobile:test-account reviewer@example.com`. It prints a password once; it follows the 10 most tracked creators so My Feed has posts.

@@ -28,7 +28,7 @@ class PushSender
         $data = array_map('strval', $data);
 
         try {
-            $accepted = match ($device->platform->provider()) {
+            $accepted = match ($this->provider($device)) {
                 'fcm' => $this->fcm($device, $title, $body, $data),
                 'apns' => $this->apns($device, $title, $body, $data),
                 'hms' => $this->hms($device, $title, $body, $data),
@@ -44,6 +44,30 @@ class PushSender
     }
 
     /**
+     * The Followly phone app gets its pushes through FCM on iOS too (Firebase passes them to
+     * APNs), so taps reach the app the same way on both platforms.
+     */
+    protected function provider(DeviceToken $device): string
+    {
+        return $device->app === DeviceToken::APP_MOBILE && $device->platform === DevicePlatform::Ios
+            ? 'fcm'
+            : $device->platform->provider();
+    }
+
+    /**
+     * The phone app's Android notification channel for a push, so people can tune each kind
+     * in the system settings.
+     */
+    public static function androidChannel(array $data): string
+    {
+        return match ($data['type'] ?? null) {
+            'keyword-alert' => ($data['breaking'] ?? '0') === '1' ? 'breaking' : 'alerts',
+            'daily-summary' => 'digest',
+            default => 'posts',
+        };
+    }
+
+    /**
      * @return bool false when the provider says the token is no longer valid
      */
     protected function fcm(DeviceToken $device, ?string $title, ?string $body, array $data): bool
@@ -56,14 +80,21 @@ class PushSender
 
         $account = json_decode(File::get($path), true, flags: JSON_THROW_ON_ERROR);
 
+        $alert = $title !== null;
+        $phoneApp = $device->app === DeviceToken::APP_MOBILE;
+
         $response = Http::timeout(10)
             ->withToken($this->fcmAccessToken($account))
             ->post("https://fcm.googleapis.com/v1/projects/{$account['project_id']}/messages:send", [
                 'message' => array_filter([
                     'token' => $device->token,
-                    'notification' => $title === null ? null : ['title' => $title, 'body' => $body],
+                    'notification' => $alert ? ['title' => $title, 'body' => $body] : null,
                     'data' => $data,
-                    'android' => ['priority' => 'high'],
+                    'android' => array_filter([
+                        'priority' => 'high',
+                        'notification' => $alert && $phoneApp ? ['channel_id' => self::androidChannel($data)] : null,
+                    ]),
+                    'apns' => $alert && $phoneApp ? ['payload' => ['aps' => ['sound' => 'default']]] : null,
                 ]),
             ]);
 
@@ -99,7 +130,6 @@ class PushSender
         $host = $config['sandbox'] ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
         $topic = match (true) {
             $device->platform === DevicePlatform::AppleWatch => $config['watch_topic'],
-            $device->app === DeviceToken::APP_MOBILE => $config['app_topic'],
             default => $config['phone_topic'], // the watch companion
         };
         $alert = $title !== null;

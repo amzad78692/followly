@@ -48,50 +48,6 @@ function syncFresh(InfluencerAccount $account, int $posts = 1): void
     ])->all()));
 }
 
-/**
- * @return array{0: string, 1: string} private and public key in PEM form
- */
-function makeKey(array $options): array
-{
-    // PHP on Windows may have no openssl.cnf, and key generation needs one.
-    $config = tempnam(sys_get_temp_dir(), 'ssl');
-    file_put_contents($config, "[req]\ndefault_bits=2048\ndistinguished_name=dn\n[dn]\n");
-    $options['config'] = $config;
-
-    $key = openssl_pkey_new($options);
-    openssl_pkey_export($key, $pem, null, $options);
-
-    return [$pem, openssl_pkey_get_details($key)['key']];
-}
-
-function makeRsaKey(): string
-{
-    return makeKey(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA])[0];
-}
-
-function useFcm(): void
-{
-    $pem = makeRsaKey();
-
-    $path = tempnam(sys_get_temp_dir(), 'fcm');
-    file_put_contents($path, json_encode([
-        'project_id' => 'followly',
-        'client_email' => 'push@followly.iam.gserviceaccount.com',
-        'private_key' => $pem,
-        'token_uri' => 'https://oauth2.googleapis.com/token',
-    ]));
-
-    config(['services.push.fcm_credentials' => $path]);
-}
-
-function fakeFcm(int $status = 200): void
-{
-    Http::fake([
-        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'google-token']),
-        'fcm.googleapis.com/*' => Http::response([], $status),
-    ]);
-}
-
 it('queues an alert with a link to the stored update', function () {
     Queue::fake([SendPush::class]);
     addDevice($this->user, 'wear_os');
@@ -347,6 +303,40 @@ it('sends alerts to the watch and the Followly phone app, but not the companion'
     Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'watch');
     Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'phone-app');
     Http::assertNotSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'companion');
+});
+
+it('sends the iOS phone app its pushes through FCM, on the right Android channel', function () {
+    useFcm();
+    fakeFcm();
+    addDevice($this->user, 'ios', 'iphone-app')->update(['app' => DeviceToken::APP_MOBILE]);
+    addDevice($this->user, 'android', 'android-app')->update(['app' => DeviceToken::APP_MOBILE]);
+
+    syncFresh($this->account);
+
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'iphone-app'
+        && $request['message']['apns']['payload']['aps']['sound'] === 'default');
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'android-app'
+        && $request['message']['android']['notification']['channel_id'] === 'posts');
+});
+
+it('picks the Android channel from the push type', function (array $data, string $channel) {
+    expect(PushSender::androidChannel($data))->toBe($channel);
+})->with([
+    'new posts' => [['type' => 'new-post'], 'posts'],
+    'Radar alert' => [['type' => 'keyword-alert', 'breaking' => '0'], 'alerts'],
+    'breaking' => [['type' => 'keyword-alert', 'breaking' => '1'], 'breaking'],
+    'daily summary' => [['type' => 'daily-summary'], 'digest'],
+]);
+
+it('gives the watch companion no phone app channel', function () {
+    useFcm();
+    fakeFcm();
+    addDevice($this->user, 'android', 'companion');
+
+    syncFresh($this->account);
+
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'companion'
+        && ! isset($request['message']['android']['notification']) && ! isset($request['message']['apns']));
 });
 
 it('sends alerts to the phone companion when there is no watch app', function () {

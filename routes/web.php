@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppLinksController;
 use App\Http\Controllers\RemoteImageController;
 use App\Http\Controllers\SitemapController;
 use App\Models\Admin;
@@ -68,6 +69,9 @@ Route::view('data-deletion', 'static.data-deletion')->name('data-deletion');
 Route::view('contact', 'static.contact')->name('contact');
 
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+
+Route::get('.well-known/apple-app-site-association', [AppLinksController::class, 'apple'])->name('app-links.apple');
+Route::get('.well-known/assetlinks.json', [AppLinksController::class, 'android'])->name('app-links.android');
 
 require __DIR__.'/auth.php';
 

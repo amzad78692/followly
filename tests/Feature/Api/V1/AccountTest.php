@@ -133,13 +133,15 @@ describe('devices', function () {
         expect(DeviceToken::count())->toBe(0);
     });
 
-    it('sends APNs pushes for the phone app with its own topic', function () {
+    it('sends the iOS phone app pushes through FCM and the companion through APNs', function () {
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         openssl_pkey_export($key, $pem);
         $path = tempnam(sys_get_temp_dir(), 'apns');
         file_put_contents($path, $pem);
         config(['services.push.apns.key_path' => $path, 'services.push.apns.key_id' => 'K', 'services.push.apns.team_id' => 'T']);
         Http::fake(['api.push.apple.com/*' => Http::response()]);
+        useFcm();
+        fakeFcm();
 
         actingAsMobile();
         $this->postJson('/api/v1/me/devices', ['platform' => 'ios', 'token' => 'app-token'])->assertNoContent();
@@ -149,7 +151,8 @@ describe('devices', function () {
         app(PushSender::class)->send(DeviceToken::firstWhere('token', 'app-token'), 'Title', 'Body');
         app(PushSender::class)->send($companion, 'Title', 'Body');
 
-        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/app-token') && $r->hasHeader('apns-topic', 'com.followly.app'));
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'fcm.googleapis.com') && $r['message']['token'] === 'app-token');
+        Http::assertNotSent(fn (Request $r) => str_ends_with($r->url(), '/app-token'));
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/companion-token') && $r->hasHeader('apns-topic', 'com.followly.companion'));
     });
 });
