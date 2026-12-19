@@ -318,7 +318,7 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 - [x] Shared widgets that copy the web components: post card (`post-card`), creator card (`influencer-card`), platform icon (`platform-icon`), verified badge (`verified`), brand (`brand`), empty state, error state with retry, skeleton loaders, buttons, inputs
 - [x] Localization setup with ARB files (English only in v1)
 - [x] Linting (`flutter_lints` or `very_good_analysis`), formatting, unit test setup
-- [x] CI: analyze, test and build on every push (GitHub Actions; Codemagic or a macOS runner for iOS builds) — `.github/workflows/ci.yml`: analyze, format, test, generated-code check, dev APK, unsigned iOS build on a macOS runner. The builds were not run locally (no Android SDK or Mac here); first CI run confirms them
+- [x] CI: analyze, test and build on every push (GitHub Actions; Codemagic or a macOS runner for iOS builds) — `.github/workflows/ci.yml`: analyze, format, test, generated-code check, dev APK, unsigned iOS build on a macOS runner. All three jobs pass on GitHub; each run keeps a dev APK as a download for 7 days
 - [x] Forced update check through `GET /app/config`
 
 ---
