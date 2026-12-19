@@ -2,13 +2,15 @@
 
 **Goal:** publish Followly as a phone app on Google Play and the App Store. First we build a versioned REST API in this Laravel project. Then we build one Flutter app for Android and iOS on top of that API.
 
-**Scope of v1:** the core of the website. That is sign-in, My Feed, creators (follow and add), creator profiles, search, Discover, saved posts, collections, notifications with push, settings and account deletion. Pulse, Leaderboard, Radar, AI Intelligence and For You come in v1.1. Community, Smart Feeds, Calendar, Compare, user profiles and SmartLink come in v1.2.
+**Scope of v1:** the core of the website, plus everything on the web phone tab bar. That is sign-in, My Feed, For You, Discover, Radar, collections, creators (follow and add), creator profiles, search, saved posts, notifications with push, settings and account deletion. Pulse, Leaderboard and AI Intelligence come in v1.1. Community, Smart Feeds, Calendar, Compare, user profiles and SmartLink come in v1.2.
 
 **Stack:**
 - API: Laravel 13, Sanctum tokens, API Resources, Pest tests, Scramble for OpenAPI docs. All of these are already installed.
 - App: Flutter (stable), Dart 3, Riverpod, go_router, dio, freezed and json_serializable, flutter_secure_storage, firebase_messaging, cached_network_image, google_sign_in, sign_in_with_apple, app_links.
 
-**Effort estimate:** about 13–17 developer-weeks for v1 with one experienced developer: API 4–5 weeks, app 8–10 weeks, store release 1–2 weeks. Store reviews can add waiting time. v1.1 and v1.2 take about 3–4 weeks each.
+**App identity:** name **Followly**, application ID and bundle ID `com.followly.app`, first release version `1.0.0` (build 1). Code in a new repository, `followly-mobile`.
+
+**Effort estimate:** about 15–19 developer-weeks for v1 with one experienced developer: API 5–6 weeks, app 9–11 weeks, store release 1–2 weeks. Store reviews can add waiting time. v1.1 takes about 2–3 weeks and v1.2 about 3–4 weeks.
 
 Legend: `[x]` done · `[ ]` to do
 
@@ -17,15 +19,15 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Phase 0: Decisions, accounts and design
 - [ ] Phase 1: API foundation
 - [ ] Phase 2: Authentication API
-- [ ] Phase 3: Core content API (feed, posts, creators, search, Discover)
-- [ ] Phase 4: Personal API (saved, collections, notifications, push, settings, account)
+- [ ] Phase 3: Core content API (feed, For You, posts, creators, search, Discover)
+- [ ] Phase 4: Personal API (saved, collections, Radar, notifications, push, settings, account)
 - [ ] Phase 5: API docs, tests, hardening and deploy
 - [ ] Phase 6: Flutter project setup and design system
 - [ ] Phase 7: App sign-in and onboarding
 - [ ] Phase 8: App core screens
 - [ ] Phase 9: App personal screens, push and deep links
 - [ ] Phase 10: QA, store preparation and release of v1
-- [ ] Phase 11: v1.1 (Pulse, Leaderboard, Radar, AI Intelligence, For You)
+- [ ] Phase 11: v1.1 (Pulse, Leaderboard, AI Intelligence)
 - [ ] Phase 12: v1.2 (Community, Smart Feeds, Calendar, Compare, profiles, SmartLink)
 
 **Build order:** Phases 1–5 (the API) come before the app screens that use them. Phase 0 starts on day one, because developer accounts and Apple/Google sign-in setup take time. Phase 6 (Flutter setup and design system) can start while Phases 3–4 are being built. Every app phase uses the API phase before it.
@@ -37,7 +39,12 @@ Legend: `[x]` done · `[ ]` to do
 | Topic | Decision |
 |---|---|
 | App technology | Flutter: one codebase for Android and iOS |
-| Relation to the watch companion | **A separate app.** The Flutter watch companion (`com.followly.companion`) stays as it is. The new app has its own bundle ID (proposed `com.followly.app`). The useful code (API client, token storage, push setup) is copied over, not shared |
+| App name and ID | **Followly**, `com.followly.app` on Android and iOS, version `1.0.0` (build 1) for the first release |
+| Code location | New repository `followly-mobile` |
+| Relation to the watch companion | **A separate app.** The Flutter watch companion (`com.followly.companion`) stays as it is. The useful code (API client, token storage, push setup) is copied over, not shared |
+| Design | Reuse the web design: gold theme, colours, fonts, icons (Heroicons), cards and the Phase A layout. No new mockups |
+| Navigation | Same as the web on phones (see below) |
+| Minimum OS | Android 7.0 (API 24) and iOS 15, unless you choose otherwise |
 | API style | REST + JSON under `/api/v1`, Sanctum bearer tokens with the `mobile` ability |
 | Existing watch API | `/api/watch/*` and `/api/mobile/login` stay exactly as they are, so the watch apps and companion keep working |
 | Business rules | Stay in Laravel. The API reuses the services the web pages already use (`SmartFeed`, `GlobalSearch`, `TrendingRanker`, `Recommendations`, `Pulse`, `LeaderboardRanker`, `SmartLink`, `Intelligence`, `User::follow()`). Nothing is rewritten for mobile |
@@ -46,6 +53,26 @@ Legend: `[x]` done · `[ ]` to do
 | Payments | None in v1 |
 | Offline | Not in v1, beyond normal image caching |
 | Push | FCM on Android and APNs on iOS through the existing `DeviceToken` and `PushSender` (`android` and `ios` already exist in `DevicePlatform`) |
+
+### Navigation (copied from the web phone layout)
+
+**Bottom tab bar:** the same five tabs, icons and order as the web phone tab bar in `components/layouts/dashboard.blade.php`.
+
+| Tab | Icon (Heroicons) | Web page |
+|---|---|---|
+| My Feed | `home` | `/dashboard` |
+| For You | `heart` | `/for-you` |
+| Discover | `globe-alt` | `/discover` |
+| Radar | `signal` | `/radar` |
+| Collections | `folder` | `/collections` |
+
+The selected tab is gold with the solid icon; the others are grey with the outline icon, as on the web.
+
+**Top bar on every tab:** menu button (left), search field (centre), notification bell with unread count, avatar (right). This is the web header.
+
+**Avatar menu:** name and email, Profile, Notification settings, Settings, Log out.
+
+**Side menu (the web sidebar):** My Creators, Add Creator, Watchlist, Saved posts, Notifications, Settings and the user's collections. v1.1 and v1.2 pages are added here as they are built (Pulse, Leaderboard, Intelligence, Community, Smart Feeds, Calendar, Compare, SmartLink, Timeline, Analytics).
 
 ### Screen coverage by release
 
@@ -57,13 +84,13 @@ Legend: `[x]` done · `[ ]` to do
 | My Creators, Add Creator | `/influencers`, `/influencers/add` | Yes | | |
 | Search | `/search` | Yes | | |
 | Discover | `/discover` | Yes | | |
+| For You | `/for-you` | Yes | | |
+| Radar | `/radar` | Yes | | |
 | Saved posts, Watchlist | `/dashboard` (saved), `/watchlist` | Yes | | |
 | Collections (own, shared, explore) | `/collections`, `/collections/explore`, `/c/{token}` | Yes | | |
 | Notifications | `/notifications` | Yes | | |
 | Settings, profile, account deletion | `/settings` | Yes | | |
-| For You | `/for-you` | | Yes | |
 | Pulse, Leaderboard | `/pulse`, `/leaderboard` | | Yes | |
-| Radar | `/radar` | | Yes | |
 | AI Intelligence and Daily Briefing | `/intelligence` | | Yes | |
 | Community | `/community` | | | Yes |
 | Smart Feeds | `/feeds`, `/f/{token}` | | | Yes |
@@ -93,17 +120,21 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Sign in with Apple: App ID capability, Services ID and key; confirm the existing web Apple login uses the same team
 
 ### Decisions
-- [ ] Confirm bundle ID / application ID (`com.followly.app` proposed) and app display name
-- [ ] Confirm where the Flutter code lives: a new repository `followly-mobile` (recommended) or a `mobile/` folder in this repository
-- [ ] Minimum OS versions: Android 7.0 (API 24) and iOS 15 proposed
-- [ ] Design source: reuse the web gold theme and Phase A layout, or new mobile mockups (Figma)
-- [ ] Confirm the bottom tab bar: Feed, Discover, Search, Notifications, Me (proposed; it follows the web phone tab bar)
+- [x] App name **Followly**; application ID and bundle ID `com.followly.app`
+- [x] Code lives in a new repository, `followly-mobile`
+- [x] First release version `1.0.0` (build 1)
+- [ ] Minimum OS versions: Android 7.0 (API 24) and iOS 15 proposed; confirm
+- [x] Design: reuse the web design (no new mockups)
+- [x] Bottom tab bar: My Feed, For You, Discover, Radar, Collections (same as the web phone tab bar)
+- [ ] Check that `com.followly.app` and the name "Followly" are free in App Store Connect and Play Console
+- [ ] Create the `followly-mobile` repository on GitHub
 - [ ] Analytics and crash reporting: Firebase Analytics and Crashlytics proposed
 
-### Design
-- [ ] Screen list and navigation map for v1
-- [ ] Mobile mockups for the v1 screens (light and dark)
-- [ ] App icon, splash screen, store screenshots style
+### Design (reuse the web)
+- [ ] Take the colours, font, radius and spacing from the web Tailwind theme (`resources/css/app.css`) into a design-token list
+- [ ] Screenshot every v1 web page at phone width (light and dark) as the reference for each app screen
+- [ ] App icon and splash screen from the existing Followly logo (`public/favicon.svg`, `apple-touch-icon.png`)
+- [ ] Store screenshots style
 
 ---
 
@@ -155,6 +186,9 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] `POST /posts/{post}/hide` and `DELETE /posts/{post}/hide`
 - [ ] `GET /feed/updates-since?cursor=`: count of new posts, for the "new posts" pill
 
+### For You
+- [ ] `GET /for-you`: personalised posts and suggested creators through `Recommendations`, same sections as the web page
+
 ### Creators
 - [ ] `GET /influencers/{influencer}`: profile, accounts per platform, stats, follow state
 - [ ] `GET /influencers/{influencer}/posts`: paginated, platform filter
@@ -182,7 +216,7 @@ Legend: `[x]` done · `[ ]` to do
 
 ## Phase 4: Personal API
 
-**Estimate:** 1 week.
+**Estimate:** 1.5 weeks.
 
 ### Saved and watchlist
 - [ ] `GET /me/saved`, `POST /posts/{post}/save`, `DELETE /posts/{post}/save`
@@ -194,6 +228,12 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Share / unshare / make public, returning the share link (`/c/{token}`)
 - [ ] `GET /collections/explore` and `GET /collections/shared/{token}`
 - [ ] Follow a collection and "follow all" its creators
+
+### Radar
+- [ ] `GET /radars`, `POST /radars`, `PATCH /radars/{radar}` (rename, toggle), `DELETE /radars/{radar}`
+- [ ] `GET /radar/alerts` (with `matched` and `breaking`) and `GET /radar/spiking`
+- [ ] `GET /radar/options`: creators and topics to pick from when adding a radar
+- [ ] `GET /radar/preferences` and `PATCH /radar/preferences` (alerts on/off and switches)
 
 ### Notifications and push
 - [ ] `GET /notifications` (paginated), `POST /notifications/{id}/read`, `POST /notifications/read-all`, `GET /notifications/unread-count`
@@ -236,15 +276,22 @@ Legend: `[x]` done · `[ ]` to do
 flutter create --org com.followly --project-name followly --platforms=android,ios followly-mobile
 ```
 
-- [ ] Create the project; set application ID and bundle ID; app name; minimum OS versions
+Flutter generates `com.followly.followly`; change it to `com.followly.app` on both platforms.
+
+- [ ] Create the project in the `followly-mobile` repository
+- [ ] Set the application ID (Android) and bundle ID (iOS) to `com.followly.app`
+- [ ] Set the display name to "Followly" on both platforms
+- [ ] Set the version to `1.0.0+1` in `pubspec.yaml`
+- [ ] Set minimum OS versions (Android `minSdk 24`, iOS 15)
 - [ ] Flavors / build configs: `dev`, `staging`, `prod` (API base URL, Firebase files, app name suffix)
 - [ ] Folder structure by feature (`lib/features/<feature>/{data,domain,ui}`), shared `lib/core`
 - [ ] Packages: Riverpod, go_router, dio, freezed, json_serializable, flutter_secure_storage, cached_network_image, intl, firebase_core, firebase_messaging, flutter_local_notifications, firebase_crashlytics, app_links, url_launcher, share_plus
 - [ ] API client: dio with base URL, bearer token, `Accept-Language`, `X-App-Version`, error mapping to one `ApiError` type, automatic sign-out on 401
 - [ ] Models generated from the API shapes (freezed + json_serializable)
 - [ ] Cursor pagination helper and reusable infinite list widget with pull-to-refresh
-- [ ] Theme: Followly gold palette, typography, light and dark modes, spacing tokens
-- [ ] Shared widgets: post card, creator card, platform icon, verified badge, empty state, error state with retry, skeleton loaders, buttons, inputs
+- [ ] Theme copied from the web: Followly gold accent, zinc greys, the web font, light and dark modes, spacing and radius tokens
+- [ ] Heroicons for Flutter (outline and solid), so icons match the web
+- [ ] Shared widgets that copy the web components: post card (`post-card`), creator card (`influencer-card`), platform icon (`platform-icon`), verified badge (`verified`), brand (`brand`), empty state, error state with retry, skeleton loaders, buttons, inputs
 - [ ] Localization setup with ARB files (English only in v1)
 - [ ] Linting (`flutter_lints` or `very_good_analysis`), formatting, unit test setup
 - [ ] CI: analyze, test and build on every push (GitHub Actions; Codemagic or a macOS runner for iOS builds)
@@ -271,9 +318,14 @@ flutter create --org com.followly --project-name followly --platforms=android,io
 
 ## Phase 8: App core screens
 
-**Estimate:** 2.5–3 weeks.
+**Estimate:** 3.5–4 weeks.
 
-- [ ] Bottom tab bar shell: Feed, Discover, Search, Notifications, Me
+### App shell
+- [ ] Bottom tab bar: My Feed, For You, Discover, Radar, Collections, with the web icons and gold selected state; each tab keeps its own navigation stack
+- [ ] Top bar: menu button, search field, notification bell with unread badge, avatar menu (Profile, Notification settings, Settings, Log out)
+- [ ] Side menu: My Creators, Add Creator, Watchlist, Saved posts, Notifications, Settings and the user's collections (tapping one filters My Feed, as on the web)
+
+### Screens
 - [ ] **My Feed:** infinite list, platform filter chips, sort, collection scope, new-posts pill, pull-to-refresh, empty state that leads to Discover
 - [ ] **Post detail:** media (image, carousel, video thumbnail that opens the platform), caption, counts, AI summary and topics, open on platform, share, save, hide
 - [ ] **Creator profile:** header, stats, platform accounts, follow / unfollow, notification switches, posts tab with platform filter, about tab, related creators
@@ -281,6 +333,8 @@ flutter create --org com.followly --project-name followly --platforms=android,io
 - [ ] **Add Creator:** platform picker, handle or URL input, results, pick accounts, start tracking, syncing state
 - [ ] **Search:** debounced search, tabs for creators, posts and topics, recent searches
 - [ ] **Discover:** trending, new, categories, country filter, follow from the card
+- [ ] **For You:** personalised posts and suggested creators, same sections as the web
+- [ ] **Radar:** radar list, add / rename / toggle / remove, alerts with breaking label, spiking topics, alert preferences; breaking-alert pushes open the alert
 - [ ] Open links in the platform app when installed, otherwise in an in-app browser
 - [ ] Widget tests for the feed, creator profile and follow flow
 
@@ -291,7 +345,7 @@ flutter create --org com.followly --project-name followly --platforms=android,io
 **Estimate:** 2 weeks.
 
 - [ ] **Saved posts** and **Watchlist**
-- [ ] **Collections:** my collections, create, edit, delete, add or remove creators, share link and QR code, make public, explore public collections, open a shared collection, follow all
+- [ ] **Collections (tab):** my collections, create, edit, delete, add or remove creators, share link and QR code, make public, explore public collections, open a shared collection, follow all
 - [ ] **Notifications:** list, unread badge on the tab, mark read, mark all read, open target
 - [ ] **Me / Settings:** profile edit (name, username, bio, location, avatar, banner), notification preferences, email digest, change password, sessions list, privacy policy, terms, contact, app version
 - [ ] **Delete account** flow with confirmation
@@ -332,24 +386,20 @@ flutter create --org com.followly --project-name followly --platforms=android,io
 
 ---
 
-## Phase 11: v1.1 (Pulse, Leaderboard, Radar, AI Intelligence, For You)
+## Phase 11: v1.1 (Pulse, Leaderboard, AI Intelligence)
 
-**Estimate:** 3–4 weeks.
+**Estimate:** 2–3 weeks.
 
 ### API
-- [ ] `GET /for-you` through `Recommendations`
 - [ ] `GET /pulse` through `Pulse` (cached like the web)
 - [ ] `GET /leaderboard` with period and category filters through `LeaderboardRanker`
-- [ ] Radar: `GET /radars`, `POST /radars`, `PATCH /radars/{radar}`, `DELETE /radars/{radar}`, `GET /radar/alerts`, `GET /radar/spiking`, preferences
 - [ ] AI: `GET /intelligence/briefing` (Daily Briefing), `GET /intelligence` (topics and summaries), respecting the AI pause and budget
 - [ ] Tests for each
 
 ### App
-- [ ] For You tab or section on the feed
-- [ ] Pulse screen
-- [ ] Leaderboard screen
-- [ ] Radar: list, add / rename / toggle / remove, alerts, breaking-alert push handling
-- [ ] AI Intelligence and Daily Briefing screen; optional morning briefing push
+- [ ] Pulse screen (side menu)
+- [ ] Leaderboard screen (side menu)
+- [ ] AI Intelligence and Daily Briefing screen (side menu); optional morning briefing push
 - [ ] Store update release
 
 ---
