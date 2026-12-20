@@ -28,7 +28,7 @@ Legend: `[x]` done · `[ ]` to do
 - [ ] Phase 9: App personal screens, push and deep links
 - [ ] Phase 10: QA, store preparation and release of v1
 - [ ] Phase 11: v1.1 (Pulse, Leaderboard, AI Intelligence)
-- [ ] Phase 12: v1.2 (Community, Smart Feeds, Calendar, Compare, profiles, SmartLink)
+- [ ] Phase 12: v1.2 (Community, Smart Feeds, Calendar, Compare, profiles, SmartLink) (API and app screens done; the store update release needs you)
 
 **Build order:** Phases 1–5 (the API) come before the app screens that use them. Phase 0 starts on day one, because developer accounts and Apple/Google sign-in setup take time. Phase 6 (Flutter setup and design system) can start while Phases 3–4 are being built. Every app phase uses the API phase before it.
 
@@ -379,7 +379,7 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 - [ ] firebase_crashlytics: moved to Phase 10. Its Android SDK stops the app at launch without its Gradle plugin and real Firebase config, so it goes in with the Firebase files
 - [x] Push: ask permission at the right moment, register the token after sign-in and on token refresh, show pushes in the foreground, open the right screen from a tapped push (app closed, in background, in foreground), including Radar's breaking alerts
 - [x] Android notification channels (new posts, Radar alerts, breaking, daily summary); the server names the channel in each push. The server now sends the phone app's iOS pushes through FCM too, so taps reach the app the same way on both platforms
-- [x] Deep links / universal links for `/influencers/{slug}` and `/c/{token}` (app_links). `/f/{token}` and `/u/{username}` stay on the website (no API for shared feeds or public profiles yet); posts have no web page of their own
+- [x] Deep links / universal links for `/influencers/{slug}` and `/c/{token}` (app_links). `/f/{token}` (shared Smart Feeds) and `/u/{username}` (profiles) were added in Phase 12; posts have no web page of their own
 - [x] Laravel: serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` (on once `MOBILE_IOS_TEAM_ID` / `APPLE_TEAM_ID` and `MOBILE_ANDROID_SHA256` are set)
 - [ ] **You:** set `WEB_HOST` in `env/staging.json` and `env/prod.json` and `APP_LINK_HOST` in `ios/Flutter/AppLinks.xcconfig` to the real site hosts
 - [x] Share sheet: creators and collections share their web URLs, so they open the app when installed. Posts share the post's own link on its platform, since the website has no page per post
@@ -445,21 +445,21 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 **Estimate:** 3–4 weeks.
 
 ### API
-- [ ] Community: `GET /community`, `GET /community/{topic}`
-- [ ] Smart Feeds: list, create, edit, delete, share, `GET /feeds/shared/{token}`
-- [ ] `GET /calendar` (creator activity calendar)
-- [ ] `GET /compare?influencers[]=` with the AI takeaway
-- [ ] User profiles: `GET /users/{username}`, follow and unfollow users, followers and following lists
-- [ ] SmartLink, Timeline and Analytics endpoints
-- [ ] Tests for each
+- [x] Community: `GET /community`, `GET /community/{topic}`
+- [x] Smart Feeds: list, create, edit, delete, share, `GET /feeds/shared/{token}`
+- [x] `GET /calendar` (creator activity calendar)
+- [x] `GET /compare?influencers[]=` with the AI takeaway
+- [x] User profiles: `GET /users/{username}`, follow and unfollow users, followers and following lists
+- [x] SmartLink, Timeline and Analytics endpoints
+- [x] Tests for each
 
 ### App
-- [ ] Community screens
-- [ ] Smart Feeds screens and shared feed deep link
-- [ ] Calendar screen
-- [ ] Compare screen
-- [ ] User profile screen and following users
-- [ ] SmartLink, Timeline and Analytics screens
+- [x] Community screens
+- [x] Smart Feeds screens and shared feed deep link
+- [x] Calendar screen
+- [x] Compare screen
+- [x] User profile screen and following users
+- [x] SmartLink, Timeline and Analytics screens
 - [ ] Store update release
 
 ---
