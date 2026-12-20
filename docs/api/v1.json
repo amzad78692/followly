@@ -75,6 +75,10 @@
         {
             "name": "Compare",
             "description": "Creators side by side, and an AI takeaway."
+        },
+        {
+            "name": "Profiles",
+            "description": "Users' public profiles and following users."
         }
     ],
     "security": [
@@ -8239,6 +8243,421 @@
                     }
                 }
             }
+        },
+        "/users/{user}": {
+            "get": {
+                "operationId": "v1.users.show",
+                "summary": "A profile with its public collections and feeds, followed topics, and up to four public\nusers who follow the most of the same creators (`similar`)",
+                "tags": [
+                    "Profiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user username",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "bio": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "location": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "banner": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "public": {
+                                                    "type": "boolean"
+                                                },
+                                                "me": {
+                                                    "type": "boolean"
+                                                },
+                                                "following": {
+                                                    "type": "boolean"
+                                                },
+                                                "followers_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "following_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "creators_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "share_url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "joined_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "topics": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "collections": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "feeds": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "similar": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "shared_creators": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "shared_creators"
+                                                        ],
+                                                        "additionalProperties": {}
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "bio",
+                                                "location",
+                                                "banner",
+                                                "public",
+                                                "me",
+                                                "following",
+                                                "followers_count",
+                                                "following_count",
+                                                "creators_count",
+                                                "share_url",
+                                                "joined_at",
+                                                "topics",
+                                                "collections",
+                                                "feeds",
+                                                "similar"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/users/{user}/follow": {
+            "post": {
+                "operationId": "v1.users.follow",
+                "tags": [
+                    "Profiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user username",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "following": {
+                                                    "type": "boolean"
+                                                },
+                                                "followers_count": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "following",
+                                                "followers_count"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.users.unfollow",
+                "tags": [
+                    "Profiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user username",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/users/{user}/followers": {
+            "get": {
+                "operationId": "v1.users.followers",
+                "summary": "Public users who follow this profile, newest first",
+                "tags": [
+                    "Profiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user username",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "has_more": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "boolean"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "per_page": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "has_more",
+                                                "per_page"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/users/{user}/following": {
+            "get": {
+                "operationId": "v1.users.following",
+                "summary": "Public users this profile follows, newest first",
+                "tags": [
+                    "Profiles"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user username",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "has_more": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "boolean"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "per_page": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "has_more",
+                                                "per_page"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -8894,6 +9313,10 @@
                             "null"
                         ],
                         "description": "A private profile (/u/{username}) is not found for anyone else, so no link to it."
+                    },
+                    "following": {
+                        "type": "boolean",
+                        "description": "Only in lists of people: whether the signed-in user follows them."
                     }
                 },
                 "required": [
@@ -9206,6 +9629,10 @@
                             "null"
                         ],
                         "description": "A private profile (/u/{username}) is not found for anyone else, so no link to it."
+                    },
+                    "following": {
+                        "type": "boolean",
+                        "description": "Only in lists of people: whether the signed-in user follows them."
                     },
                     "email": {
                         "type": [

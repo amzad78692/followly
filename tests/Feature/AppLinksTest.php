@@ -18,6 +18,7 @@ it('serves the Apple app site association once the team ID is set', function () 
                         ['/' => '/influencers/*'],
                         ['/' => '/c/*'],
                         ['/' => '/f/*'],
+                        ['/' => '/u/*'],
                     ],
                 ]],
             ],

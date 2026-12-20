@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SmartFeedController;
 use App\Http\Controllers\Api\V1\TopicController;
+use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\WatchlistController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
@@ -171,6 +172,15 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::get('pulse', [PulseController::class, 'index'])->name('pulse');
     Route::get('pulse/activity', [PulseController::class, 'activity'])->name('pulse.activity');
     Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
+
+    // Profiles
+    Route::controller(UserProfileController::class)->prefix('users/{user:username}')->name('users.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::post('follow', 'follow')->name('follow');
+        Route::delete('follow', 'unfollow')->name('unfollow');
+        Route::get('followers', 'followers')->name('followers');
+        Route::get('following', 'following')->name('following');
+    });
 
     // Calendar and Compare
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
