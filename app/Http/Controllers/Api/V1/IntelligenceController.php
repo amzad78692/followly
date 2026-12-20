@@ -101,7 +101,8 @@ class IntelligenceController extends Controller
 
     /**
      * Change the AI preferences: the topics the user follows (replaces them), summary style
-     * (short or detailed) and the email digest (daily, weekly or off).
+     * (short or detailed), the email digest (daily, weekly or off) and briefing_push: push the
+     * Daily Briefing each morning (local time, needs push on and a registered device).
      */
     public function updatePreferences(Request $request): JsonResponse
     {
@@ -110,6 +111,7 @@ class IntelligenceController extends Controller
             'topics.*' => ['integer', Rule::exists('topics', 'id')],
             'style' => ['sometimes', Rule::in(array_keys(Intelligence::STYLES))],
             'digest' => ['sometimes', Rule::in(['off', ...array_column(DigestFrequency::cases(), 'value')])],
+            'briefing_push' => ['sometimes', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -120,8 +122,13 @@ class IntelligenceController extends Controller
 
         $changes = [];
 
-        if (isset($validated['style'])) {
-            $changes['user_preferences'] = array_replace_recursive($user->user_preferences ?? [], ['ai' => ['summary_style' => $validated['style']]]);
+        $ai = array_filter([
+            'summary_style' => $validated['style'] ?? null,
+            'briefing_push' => isset($validated['briefing_push']) ? (bool) $validated['briefing_push'] : null,
+        ], fn ($value) => $value !== null);
+
+        if ($ai) {
+            $changes['user_preferences'] = array_replace_recursive($user->user_preferences ?? [], ['ai' => $ai]);
         }
 
         if (array_key_exists('digest', $validated)) {
@@ -189,6 +196,7 @@ class IntelligenceController extends Controller
             'topics' => $user->followedTopics()->pluck('topics.id')->map(fn ($id) => (int) $id)->values(),
             'style' => Intelligence::style($user),
             'digest' => $user->email_digest?->value ?? 'off',
+            'briefing_push' => (bool) ($user->user_preferences['ai']['briefing_push'] ?? false),
         ];
     }
 

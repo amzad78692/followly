@@ -258,7 +258,7 @@ describe('AI Intelligence', function () {
             ->assertJsonPath('data.compare.takeaway', null)
             ->assertJsonCount(2, 'data.compare.posts')
             ->assertJsonCount(2, 'data.summarized')
-            ->assertJsonPath('data.preferences', ['topics' => [], 'style' => 'short', 'digest' => 'off'])
+            ->assertJsonPath('data.preferences', ['topics' => [], 'style' => 'short', 'digest' => 'off', 'briefing_push' => false])
             ->assertJsonCount(2, 'meta.styles');
     });
 
@@ -280,9 +280,9 @@ describe('AI Intelligence', function () {
     });
 
     it('saves AI preferences', function () {
-        $this->patchJson('/api/v1/intelligence/preferences', ['topics' => [$this->topic->id], 'style' => 'detailed', 'digest' => 'weekly'])
+        $this->patchJson('/api/v1/intelligence/preferences', ['topics' => [$this->topic->id], 'style' => 'detailed', 'digest' => 'weekly', 'briefing_push' => true])
             ->assertOk()
-            ->assertJsonPath('data', ['topics' => [$this->topic->id], 'style' => 'detailed', 'digest' => 'weekly']);
+            ->assertJsonPath('data', ['topics' => [$this->topic->id], 'style' => 'detailed', 'digest' => 'weekly', 'briefing_push' => true]);
 
         $this->user->refresh();
         expect($this->user->followedTopics->pluck('id')->all())->toBe([$this->topic->id])
@@ -291,7 +291,7 @@ describe('AI Intelligence', function () {
 
         // Only what is sent changes.
         $this->patchJson('/api/v1/intelligence/preferences', ['digest' => 'off'])
-            ->assertJsonPath('data', ['topics' => [$this->topic->id], 'style' => 'detailed', 'digest' => 'off']);
+            ->assertJsonPath('data', ['topics' => [$this->topic->id], 'style' => 'detailed', 'digest' => 'off', 'briefing_push' => true]);
 
         $this->patchJson('/api/v1/intelligence/preferences', ['topics' => [999999], 'style' => 'long', 'digest' => 'hourly'])
             ->assertUnprocessable()

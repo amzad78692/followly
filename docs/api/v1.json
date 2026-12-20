@@ -6511,12 +6511,16 @@
                                                         },
                                                         "digest": {
                                                             "type": "string"
+                                                        },
+                                                        "briefing_push": {
+                                                            "type": "boolean"
                                                         }
                                                     },
                                                     "required": [
                                                         "topics",
                                                         "style",
-                                                        "digest"
+                                                        "digest",
+                                                        "briefing_push"
                                                     ]
                                                 }
                                             },
@@ -6733,7 +6737,7 @@
         "/intelligence/preferences": {
             "patch": {
                 "operationId": "v1.intelligence.preferences",
-                "summary": "Change the AI preferences: the topics the user follows (replaces them), summary style\n(short or detailed) and the email digest (daily, weekly or off)",
+                "summary": "Change the AI preferences: the topics the user follows (replaces them), summary style\n(short or detailed), the email digest (daily, weekly or off) and briefing_push: push the\nDaily Briefing each morning (local time, needs push on and a registered device)",
                 "tags": [
                     "AI Intelligence"
                 ],
@@ -6764,6 +6768,9 @@
                                             "daily",
                                             "weekly"
                                         ]
+                                    },
+                                    "briefing_push": {
+                                        "type": "boolean"
                                     }
                                 }
                             }
@@ -6792,12 +6799,16 @@
                                                 },
                                                 "digest": {
                                                     "type": "string"
+                                                },
+                                                "briefing_push": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "topics",
                                                 "style",
-                                                "digest"
+                                                "digest",
+                                                "briefing_push"
                                             ]
                                         }
                                     },

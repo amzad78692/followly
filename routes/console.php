@@ -101,6 +101,11 @@ Schedule::command('ai:briefings')
     ->dailyAt('06:00')
     ->withoutOverlapping();
 
+// The briefing push goes out in each user's own morning, so this checks every hour.
+Schedule::command('notifications:briefing')
+    ->hourly()
+    ->withoutOverlapping();
+
 // Emails to admins about failed jobs and failing syncs, and the daily backup (see config/operations.php).
 Schedule::command('monitor:check')
     ->hourly()

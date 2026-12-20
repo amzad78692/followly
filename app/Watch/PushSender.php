@@ -62,7 +62,7 @@ class PushSender
     {
         return match ($data['type'] ?? null) {
             'keyword-alert' => ($data['breaking'] ?? '0') === '1' ? 'breaking' : 'alerts',
-            'daily-summary' => 'digest',
+            'daily-summary', 'briefing' => 'digest',
             default => 'posts',
         };
     }

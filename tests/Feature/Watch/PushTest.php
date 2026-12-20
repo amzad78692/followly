@@ -3,6 +3,7 @@
 use App\Enums\Platform;
 use App\Events\PostsSynced;
 use App\Jobs\SendPush;
+use App\Models\AiBriefing;
 use App\Models\DeviceToken;
 use App\Models\Influencer;
 use App\Models\InfluencerAccount;
@@ -326,6 +327,7 @@ it('picks the Android channel from the push type', function (array $data, string
     'Radar alert' => [['type' => 'keyword-alert', 'breaking' => '0'], 'alerts'],
     'breaking' => [['type' => 'keyword-alert', 'breaking' => '1'], 'breaking'],
     'daily summary' => [['type' => 'daily-summary'], 'digest'],
+    'daily briefing' => [['type' => 'briefing'], 'digest'],
 ]);
 
 it('gives the watch companion no phone app channel', function () {
@@ -389,4 +391,34 @@ it('pushes the daily summary only in the local evening and only with news', func
         && $job->title === "Today's update"
         && $job->body === '1 new post from 1 creator'
         && $job->data === ['type' => 'daily-summary']);
+});
+
+it('pushes the Daily Briefing in the local morning to users who turned it on, once', function () {
+    Queue::fake([SendPush::class]);
+    $this->user->update(['user_preferences' => ['ai' => ['briefing_push' => true]]]);
+    addDevice($this->user, 'android', 'kuwait', 'Asia/Kuwait');
+
+    $off = User::factory()->create();
+    addDevice($off, 'android', 'off', 'Asia/Kuwait');
+    AiBriefing::create(['user_id' => $off->id, 'date' => today(), 'content' => ['headline' => 'Not wanted', 'sections' => []]]);
+
+    $this->travelTo(now('Asia/Kuwait')->setTime(8, 0));
+    $this->artisan('notifications:briefing')->assertSuccessful();
+    Queue::assertNothingPushed(); // no briefing yet
+
+    AiBriefing::create(['user_id' => $this->user->id, 'date' => today(), 'content' => ['headline' => 'Rockets everywhere', 'sections' => []]]);
+
+    $this->travelTo(now('Asia/Kuwait')->setTime(7, 0));
+    $this->artisan('notifications:briefing')->assertSuccessful();
+    Queue::assertNothingPushed(); // not morning yet
+
+    $this->travelTo(now('Asia/Kuwait')->setTime(8, 0));
+    $this->artisan('notifications:briefing')->assertSuccessful();
+    $this->artisan('notifications:briefing')->assertSuccessful();
+
+    Queue::assertPushed(SendPush::class, 1);
+    Queue::assertPushed(SendPush::class, fn (SendPush $job) => $job->userId === $this->user->id
+        && $job->title === 'Your Daily Briefing'
+        && $job->body === 'Rockets everywhere'
+        && $job->data === ['type' => 'briefing']);
 });
