@@ -2,7 +2,7 @@
 <x-layouts.public title="Privacy Policy">
     <article class="mx-auto max-w-3xl rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10">
         <h1 class="text-4xl font-bold tracking-tight text-zinc-900">Privacy Policy</h1>
-        <p class="mt-2 text-sm text-zinc-500">Effective date: 6 November 2026</p>
+        <p class="mt-2 text-sm text-zinc-500">Effective date: 20 December 2026</p>
 
         <div class="mt-6 space-y-6 text-base leading-relaxed text-zinc-500">
             <section>
@@ -12,6 +12,12 @@
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">Information We Collect</h2>
                 <p class="mt-2">When you use Followly, we collect your name and email address, your password in hashed form only, any profile photo or banner you upload, the accounts you follow, your preferences and notification settings, service usage and diagnostic information, IP addresses and device/browser details.</p>
+                <p class="mt-2">If you sign in with Google or Apple, we receive your name, email address and an account identifier from that provider. With Sign in with Apple you can choose to share a private relay email address instead of your own.</p>
+            </section>
+            <section>
+                <h2 class="text-xl font-bold text-zinc-900">Mobile App</h2>
+                <p class="mt-2">The Followly app for Android and iPhone uses the same account and data as the website. In addition, it stores a device name (for example "Pixel 8") so you can see and sign out your devices in Settings, and, if you allow notifications, a push token and your time zone so we can send the alerts and daily summary you choose. Push notifications are delivered through Google Firebase Cloud Messaging and Apple Push Notification service. You can turn notifications off in the app or in your phone's settings at any time.</p>
+                <p class="mt-2">The app asks for access to your photos or camera only when you choose a new profile photo or cover image, and only the picture you pick is uploaded. The app does not track you across other companies' apps or websites and does not show ads.</p>
             </section>
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">Information About Creators</h2>
@@ -27,12 +33,12 @@
             </section>
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">Third-Party Services And Disclosures</h2>
-                <p class="mt-2">We use hosting, email delivery, analytics and data-collection providers, including Google Analytics, Apify and the YouTube API Services. These providers may process data on our behalf. We may disclose information when required by law. Third-party content remains subject to its provider's terms and privacy practices.</p>
+                <p class="mt-2">We use hosting, email delivery, analytics, push delivery and data-collection providers, including Google Analytics, Google Firebase Cloud Messaging, Apple Push Notification service, Apify and the YouTube API Services. These providers may process data on our behalf. We may disclose information when required by law. Third-party content remains subject to its provider's terms and privacy practices.</p>
                 <p class="mt-2">Our use of YouTube API Services is subject to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener" class="text-accent hover:underline">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="text-accent hover:underline">Google Privacy Policy</a>.</p>
             </section>
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">Retention And Deletion</h2>
-                <p class="mt-2">We retain account information while needed for service operation and applicable obligations. You can delete your account at any time from Settings, which removes it from our live systems immediately. After a verified deletion request, we aim to delete eligible personal data within 30 days, subject to lawful exceptions and technical backup cycles.</p>
+                <p class="mt-2">We retain account information while needed for service operation and applicable obligations. You can delete your account at any time from Settings on the website or in the app, which removes it from our live systems immediately. After a verified deletion request, we aim to delete eligible personal data within 30 days, subject to lawful exceptions and technical backup cycles.</p>
             </section>
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">Your Choices</h2>

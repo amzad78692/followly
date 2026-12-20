@@ -1,12 +1,13 @@
 <x-layouts.public title="Data Deletion Instructions">
     <article class="mx-auto max-w-3xl rounded-3xl border border-zinc-200 bg-white p-6 sm:p-10">
         <h1 class="text-4xl font-bold tracking-tight text-zinc-900">Data Deletion Instructions</h1>
-        <p class="mt-2 text-sm text-zinc-500">Effective date: 6 November 2026</p>
+        <p class="mt-2 text-sm text-zinc-500">Effective date: 20 December 2026</p>
 
         <div class="mt-6 space-y-6 text-base leading-relaxed text-zinc-500">
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">In-App Deletion</h2>
                 <p class="mt-2">Sign in, go to Settings, choose Delete account and confirm with your password. Your account is removed from our live systems immediately.</p>
+                <p class="mt-2">In the Followly app for Android or iPhone: open the menu, choose Settings, then Delete account at the bottom. Confirm with your password, or with your email address if you sign in with Google or Apple. The app signs you out on every device.</p>
             </section>
             <section>
                 <h2 class="text-xl font-bold text-zinc-900">Request Deletion</h2>
