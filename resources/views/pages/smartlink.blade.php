@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Platform;
+use App\Feed\SmartLink;
 use App\Models\Post;
 use App\Models\Topic;
 use App\Support\InfluencerLookup;
@@ -159,27 +160,9 @@ new #[Layout('components.layouts.dashboard'), Title('SmartLink')] class extends 
         return $this->redirectRoute('influencers.create', ['q' => $this->link], navigate: true);
     }
 
-    /**
-     * A stored post whose permalink holds the link's video id or path (tracking query strings ignored).
-     * shortcut: matches the stored permalink form only (e.g. youtu.be links work, youtube.com/shorts/… do not
-     * match a watch?v= permalink); compare external ids per platform if users paste other forms.
-     */
     protected function findPost(Platform $platform, string $url): ?Post
     {
-        $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-
-        $needle = match (true) {
-            isset($query['v']) => 'v='.$query['v'],
-            parse_url($url, PHP_URL_HOST) === 'youtu.be' => "v={$path}",
-            default => $path,
-        };
-
-        if (mb_strlen($needle) < 3) {
-            return null;
-        }
-
-        return Post::visible()->where('platform', $platform)->where('permalink', 'like', '%'.$needle.'%')->first();
+        return SmartLink::postForLink($platform, $url);
     }
 
     public function clearFilters(): void

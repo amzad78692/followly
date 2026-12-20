@@ -3,6 +3,7 @@
 namespace App\Feed;
 
 use App\AI\OpenAI;
+use App\Enums\Platform;
 use App\Enums\PostType;
 use App\Models\Post;
 use Illuminate\Support\Str;
@@ -59,6 +60,30 @@ class SmartLink
         $post->saveQuietly();
 
         return $groupId;
+    }
+
+    /**
+     * A stored visible post whose permalink holds the link's video id or path (tracking query
+     * strings ignored). Used by the SmartLink page and API to open a pasted link.
+     * shortcut: matches the stored permalink form only (e.g. youtu.be links work, youtube.com/shorts/… do not
+     * match a watch?v= permalink); compare external ids per platform if users paste other forms.
+     */
+    public static function postForLink(Platform $platform, string $url): ?Post
+    {
+        $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        $needle = match (true) {
+            isset($query['v']) => 'v='.$query['v'],
+            parse_url($url, PHP_URL_HOST) === 'youtu.be' => "v={$path}",
+            default => $path,
+        };
+
+        if (mb_strlen($needle) < 3) {
+            return null;
+        }
+
+        return Post::visible()->where('platform', $platform)->where('permalink', 'like', '%'.$needle.'%')->first();
     }
 
     public function sameStory(Post $a, Post $b): bool

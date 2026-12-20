@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AddCreatorController;
+use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CalendarController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Api\V1\RadarController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SessionController;
 use App\Http\Controllers\Api\V1\SmartFeedController;
+use App\Http\Controllers\Api\V1\SmartLinkController;
 use App\Http\Controllers\Api\V1\TopicController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\WatchlistController;
@@ -181,6 +183,12 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
         Route::get('followers', 'followers')->name('followers');
         Route::get('following', 'following')->name('following');
     });
+
+    // Analytics and SmartLink
+    Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics');
+    Route::get('analytics/creators/{influencer}', [AnalyticsController::class, 'show'])->name('analytics.creator');
+    Route::get('smartlink', [SmartLinkController::class, 'index'])->name('smartlink');
+    Route::post('smartlink/lookup', [SmartLinkController::class, 'lookup'])->middleware('throttle:30,1')->name('smartlink.lookup');
 
     // Calendar and Compare
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
