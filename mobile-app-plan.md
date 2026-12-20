@@ -427,16 +427,16 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 **Estimate:** 2–3 weeks.
 
 ### API
-- [ ] `GET /pulse` through `Pulse` (cached like the web)
-- [ ] `GET /leaderboard` with period and category filters through `LeaderboardRanker`
-- [ ] AI: `GET /intelligence/briefing` (Daily Briefing), `GET /intelligence` (topics and summaries), respecting the AI pause and budget
-- [ ] Tests for each
+- [x] `GET /pulse` through `Pulse` (cached like the web), plus `GET /pulse/activity` (uncached, for polling); filters range, platform, category, country, language
+- [x] `GET /leaderboard`: creators from `creator_ranks` (`LeaderboardRanker`) by followers, engagement or 7/30-day growth, narrowed by platform, category and country; top public collections; top topics
+- [x] AI: `GET /intelligence/briefing` (Daily Briefing), `GET /intelligence` (catch-up, topic highlights, compare, summaries) and `PATCH /intelligence/preferences`. Nothing here calls the AI; `meta.ai_available` tells the app when AI is paused or over budget
+- [x] Tests for each (`tests/Feature/Api/V1/PulseLeaderboardIntelligenceTest.php`); docs exported
 
 ### App
-- [ ] Pulse screen (side menu)
-- [ ] Leaderboard screen (side menu)
-- [ ] AI Intelligence and Daily Briefing screen (side menu); optional morning briefing push
-- [ ] Store update release
+- [x] Pulse screen (side menu); live activity refreshes every 30 seconds
+- [x] Leaderboard screen (side menu)
+- [x] AI Intelligence and Daily Briefing screen (side menu), with AI preferences; optional morning briefing push (`notifications:briefing`, hourly, at each user's local `BRIEFING_PUSH_HOUR`, default 8; turned on in AI preferences; opens AI Intelligence)
+- [ ] **You:** store update release. v1 is not out yet, so these screens can simply ship in the first release; otherwise raise `version` in `pubspec.yaml` (for example `1.1.0+2`) and follow `docs/release.md`
 
 ---
 
