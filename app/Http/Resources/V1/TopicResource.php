@@ -23,6 +23,7 @@ class TopicResource extends Resource
             'following' => $this->whenHas('following', fn ($value) => (bool) $value),
             'followers_count' => $this->whenCounted('followers'),
             'influencers_count' => $this->whenCounted('influencers'),
+            'posts_count' => $this->whenCounted('posts'),
             'influencers' => InfluencerResource::collection($this->whenLoaded('influencers')),
         ];
     }

@@ -12,9 +12,12 @@ use App\Http\Controllers\Api\V1\FeedController;
 use App\Http\Controllers\Api\V1\FollowController;
 use App\Http\Controllers\Api\V1\ForYouController;
 use App\Http\Controllers\Api\V1\InfluencerController;
+use App\Http\Controllers\Api\V1\IntelligenceController;
+use App\Http\Controllers\Api\V1\LeaderboardController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PostController;
+use App\Http\Controllers\Api\V1\PulseController;
 use App\Http\Controllers\Api\V1\RadarController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SessionController;
@@ -159,4 +162,16 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::get('discover/topics', [DiscoverController::class, 'topics'])->name('discover.topics');
     Route::get('categories', CategoryController::class)->name('categories');
     Route::get('countries', CountryController::class)->name('countries');
+
+    // Pulse and Leaderboard
+    Route::get('pulse', [PulseController::class, 'index'])->name('pulse');
+    Route::get('pulse/activity', [PulseController::class, 'activity'])->name('pulse.activity');
+    Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
+
+    // AI Intelligence
+    Route::controller(IntelligenceController::class)->prefix('intelligence')->name('intelligence.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('briefing', 'briefing')->name('briefing');
+        Route::patch('preferences', 'updatePreferences')->name('preferences');
+    });
 });

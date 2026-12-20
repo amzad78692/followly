@@ -51,6 +51,14 @@
         },
         {
             "name": "Notifications"
+        },
+        {
+            "name": "Pulse and Leaderboard",
+            "description": "Followly Pulse and the Creator Leaderboard."
+        },
+        {
+            "name": "AI Intelligence",
+            "description": "The Daily Briefing, catch-up, topic highlights and AI preferences."
         }
     ],
     "security": [
@@ -5750,6 +5758,1064 @@
                     }
                 }
             }
+        },
+        "/pulse": {
+            "get": {
+                "operationId": "v1.pulse",
+                "summary": "The whole Pulse page: totals, busiest topics with a sparkline, posts doing far better than\ntheir account's usual (`lift`, times usual), fastest-growing creators, countries and the\nlatest activity. Filters: range (24h, 7d, 30d), platform, category (slug), country (ISO2)\nand language",
+                "tags": [
+                    "Pulse and Leaderboard"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "stats": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "posts": {
+                                                            "type": "integer"
+                                                        },
+                                                        "previous_posts": {
+                                                            "type": "integer"
+                                                        },
+                                                        "change": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "creators": {
+                                                            "type": "integer"
+                                                        },
+                                                        "previous_creators": {
+                                                            "type": "integer"
+                                                        },
+                                                        "creators_change": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "countries": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "posts",
+                                                        "previous_posts",
+                                                        "change",
+                                                        "creators",
+                                                        "previous_creators",
+                                                        "creators_change",
+                                                        "countries"
+                                                    ]
+                                                },
+                                                "topics": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "topic": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "posts": {
+                                                                "type": "integer"
+                                                            },
+                                                            "previous": {
+                                                                "type": "integer"
+                                                            },
+                                                            "change": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "spark": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "topic",
+                                                            "posts",
+                                                            "previous",
+                                                            "change",
+                                                            "spark"
+                                                        ]
+                                                    }
+                                                },
+                                                "popular": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "lift": {
+                                                                "type": "number"
+                                                            },
+                                                            "post": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "lift",
+                                                            "post"
+                                                        ]
+                                                    }
+                                                },
+                                                "rising": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "growth": {
+                                                                "type": "number"
+                                                            },
+                                                            "influencer": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "growth",
+                                                            "influencer"
+                                                        ]
+                                                    }
+                                                },
+                                                "countries": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "country": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "iso2": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "name",
+                                                                    "iso2"
+                                                                ]
+                                                            },
+                                                            "posts": {
+                                                                "type": "string"
+                                                            },
+                                                            "creators": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "country",
+                                                            "posts",
+                                                            "creators"
+                                                        ]
+                                                    }
+                                                },
+                                                "activity": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "action": {
+                                                                "type": "string"
+                                                            },
+                                                            "post": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "action",
+                                                            "post"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "stats",
+                                                "topics",
+                                                "popular",
+                                                "rising",
+                                                "countries",
+                                                "activity"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "range": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "24h"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "ranges": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "24h",
+                                                                    "7d",
+                                                                    "30d"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Last 24 hours",
+                                                                    "Last 7 days",
+                                                                    "Last 30 days"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "languages": {
+                                                    "type": "object",
+                                                    "additionalProperties": {}
+                                                },
+                                                "cached_seconds": {
+                                                    "type": "integer",
+                                                    "const": 600
+                                                }
+                                            },
+                                            "required": [
+                                                "range",
+                                                "ranges",
+                                                "languages",
+                                                "cached_seconds"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/pulse/activity": {
+            "get": {
+                "operationId": "v1.pulse.activity",
+                "summary": "The latest synced posts with the same filters, newest first. Not cached: poll it while the\nscreen is open (the website does every 30 seconds)",
+                "tags": [
+                    "Pulse and Leaderboard"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "action": {
+                                                        "type": "string"
+                                                    },
+                                                    "post": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "required": [
+                                                    "action",
+                                                    "post"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/leaderboard": {
+            "get": {
+                "operationId": "v1.leaderboard",
+                "summary": "The top 50 of one tab: creators (sorted by followers, engagement, growth7 or growth30, and\nnarrowed by platform, category slug and country ISO2), public collections by followers, or\ntopics by followers. Creators without a value for the sort are left out",
+                "tags": [
+                    "Pulse and Leaderboard"
+                ],
+                "parameters": [
+                    {
+                        "name": "tab",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "creators",
+                                "collections",
+                                "topics",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "followers",
+                                "engagement",
+                                "growth7",
+                                "growth30",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "platform",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Platform"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "country",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "minLength": 2,
+                            "maxLength": 2
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "position": {
+                                                                "type": "integer"
+                                                            },
+                                                            "followers": {
+                                                                "type": [
+                                                                    "integer",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "engagement_rate": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "growth_7d": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "growth_30d": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "influencer": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "position",
+                                                            "followers",
+                                                            "engagement_rate",
+                                                            "growth_7d",
+                                                            "growth_30d",
+                                                            "influencer"
+                                                        ]
+                                                    }
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "position": {
+                                                                "type": "integer"
+                                                            },
+                                                            "collection": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "position",
+                                                            "collection"
+                                                        ]
+                                                    }
+                                                },
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "position": {
+                                                                "type": "integer"
+                                                            },
+                                                            "topic": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "position",
+                                                            "topic"
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "tab": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "creators"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "sort": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "followers"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "tabs": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "creators",
+                                                                    "collections",
+                                                                    "topics"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Top Creators",
+                                                                    "Top Collections",
+                                                                    "Top Topics"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "sorts": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "followers",
+                                                                    "engagement",
+                                                                    "growth7",
+                                                                    "growth30"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "ranked_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer",
+                                                    "const": 50
+                                                }
+                                            },
+                                            "required": [
+                                                "tab",
+                                                "sort",
+                                                "tabs",
+                                                "sorts",
+                                                "ranked_at",
+                                                "limit"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/intelligence": {
+            "get": {
+                "operationId": "v1.intelligence.index",
+                "summary": "Everything on the AI Intelligence screen but the briefing: what happened since the last\nvisit, the week's topics (Hot, Rising, Trending), a compare of what creators said about one\ntopic, the latest summarized posts and the user's AI preferences",
+                "tags": [
+                    "AI Intelligence"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "catch_up": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "since": {
+                                                            "type": "string"
+                                                        },
+                                                        "posts": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "alerts": {
+                                                            "type": "integer",
+                                                            "minimum": 0
+                                                        },
+                                                        "creators": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "posts": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "name",
+                                                                    "posts"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "latest": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "since",
+                                                        "posts",
+                                                        "alerts",
+                                                        "creators",
+                                                        "latest"
+                                                    ]
+                                                },
+                                                "highlights": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "topic": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "posts": {
+                                                                "type": "integer"
+                                                            },
+                                                            "label": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Hot",
+                                                                    "Rising",
+                                                                    "Trending"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "topic",
+                                                            "posts",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "compare": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "topic": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "takeaway": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "posts": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "topic",
+                                                        "takeaway",
+                                                        "posts"
+                                                    ]
+                                                },
+                                                "summarized": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "preferences": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "topics": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "integer"
+                                                            }
+                                                        },
+                                                        "style": {
+                                                            "type": "string"
+                                                        },
+                                                        "digest": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "topics",
+                                                        "style",
+                                                        "digest"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "catch_up",
+                                                "highlights",
+                                                "compare",
+                                                "summarized",
+                                                "preferences"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "ai_available": {
+                                                    "type": "string"
+                                                },
+                                                "styles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "key": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "short",
+                                                                    "detailed"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "Short",
+                                                                    "Detailed"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "key",
+                                                            "label"
+                                                        ]
+                                                    }
+                                                },
+                                                "topic_choices": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                }
+                                            },
+                                            "required": [
+                                                "ai_available",
+                                                "styles",
+                                                "topic_choices"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/intelligence/briefing": {
+            "get": {
+                "operationId": "v1.intelligence.briefing",
+                "summary": "Today's Daily Briefing, or yesterday's until today's is written; null when there is none\n(no followed creators posted, or AI is off). Each section lists the posts it is based on",
+                "tags": [
+                    "AI Intelligence"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "date": {
+                                                            "type": "string"
+                                                        },
+                                                        "today": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "headline": {},
+                                                        "sections": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "topic": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "summary": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "posts": {
+                                                                        "type": "array",
+                                                                        "items": {}
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "topic",
+                                                                    "summary",
+                                                                    "posts"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "compare": {
+                                                            "type": [
+                                                                "object",
+                                                                "null"
+                                                            ],
+                                                            "properties": {
+                                                                "topic": {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                },
+                                                                "takeaway": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "posts": {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "topic",
+                                                                "takeaway",
+                                                                "posts"
+                                                            ]
+                                                        },
+                                                        "created_at": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "date",
+                                                        "today",
+                                                        "headline",
+                                                        "sections",
+                                                        "compare",
+                                                        "created_at"
+                                                    ]
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "ai_available": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "ai_available"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "data": {
+                                                    "type": "null"
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "ai_available": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "ai_available"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "data",
+                                                "meta"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/intelligence/preferences": {
+            "patch": {
+                "operationId": "v1.intelligence.preferences",
+                "summary": "Change the AI preferences: the topics the user follows (replaces them), summary style\n(short or detailed) and the email digest (daily, weekly or off)",
+                "tags": [
+                    "AI Intelligence"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "topics": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "maxItems": 100
+                                    },
+                                    "style": {
+                                        "type": "string",
+                                        "enum": [
+                                            "short",
+                                            "detailed"
+                                        ]
+                                    },
+                                    "digest": {
+                                        "type": "string",
+                                        "enum": [
+                                            "off",
+                                            "daily",
+                                            "weekly"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "topics": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "style": {
+                                                    "type": "string"
+                                                },
+                                                "digest": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "topics",
+                                                "style",
+                                                "digest"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -6548,6 +7614,9 @@
                         "type": "integer"
                     },
                     "influencers_count": {
+                        "type": "integer"
+                    },
+                    "posts_count": {
                         "type": "integer"
                     },
                     "influencers": {
