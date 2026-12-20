@@ -50,6 +50,10 @@
             "description": "Alerts about creators, topics and keywords, and Smart Notifications preferences."
         },
         {
+            "name": "Smart Feeds",
+            "description": "Feeds built from rules, Popular feeds, following them and their posts."
+        },
+        {
             "name": "Notifications"
         },
         {
@@ -5546,6 +5550,500 @@
                 }
             }
         },
+        "/feeds": {
+            "get": {
+                "operationId": "v1.feeds.index",
+                "summary": "The user's feeds (`mine`, newest first), the top public ones (`popular`: featured, then by\nfollowers) or the ones they follow (`following`)",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "tab",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "mine",
+                                "popular",
+                                "following",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.feeds.store",
+                "summary": "Create a feed. It needs at least one rule: a creator, topic, platform or keyword",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`SmartFeedResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/SmartFeedResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "owner"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/feeds/options": {
+            "get": {
+                "operationId": "v1.feeds.options",
+                "summary": "What a feed's rules can pick from: the creators the user follows, and featured or followed\ntopics, as in the website's form",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "creators": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ]
+                                                    }
+                                                },
+                                                "topics": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "icon": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "icon"
+                                                        ]
+                                                    }
+                                                },
+                                                "platforms": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "max_keywords": {
+                                                    "type": "integer",
+                                                    "const": 10
+                                                }
+                                            },
+                                            "required": [
+                                                "creators",
+                                                "topics",
+                                                "platforms",
+                                                "max_keywords"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/feeds/shared/{token}": {
+            "get": {
+                "operationId": "v1.feeds.shared",
+                "summary": "A feed opened from its link (/f/{token}): anyone's public feed, or the user's own",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SmartFeedResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/SmartFeedResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "owner"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/feeds/shared/{token}/posts": {
+            "get": {
+                "operationId": "v1.feeds.posts",
+                "summary": "The posts a feed's rules pick, newest first",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "next_cursor": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "has_more": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "boolean"
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "per_page": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "integer"
+                                                        },
+                                                        {}
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "next_cursor",
+                                                "has_more",
+                                                "per_page"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/feeds/{feed}": {
+            "patch": {
+                "operationId": "v1.feeds.update",
+                "summary": "Change a feed. The fields sent replace the old ones; `rules` is replaced whole",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "feed",
+                        "in": "path",
+                        "required": true,
+                        "description": "The feed ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SmartFeedResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/SmartFeedResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "owner"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.feeds.destroy",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "feed",
+                        "in": "path",
+                        "required": true,
+                        "description": "The feed ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/feeds/{feed}/follow": {
+            "post": {
+                "operationId": "v1.feeds.follow",
+                "summary": "Follow someone else's public feed",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "feed",
+                        "in": "path",
+                        "required": true,
+                        "description": "The feed ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SmartFeedResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/SmartFeedResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "owner"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.feeds.unfollow",
+                "tags": [
+                    "Smart Feeds"
+                ],
+                "parameters": [
+                    {
+                        "name": "feed",
+                        "in": "path",
+                        "required": true,
+                        "description": "The feed ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/notifications": {
             "get": {
                 "operationId": "v1.notifications.index",
@@ -8004,6 +8502,127 @@
                     "device_name"
                 ],
                 "title": "RegisterRequest"
+            },
+            "SmartFeedResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "public": {
+                        "type": "boolean"
+                    },
+                    "featured": {
+                        "type": "boolean"
+                    },
+                    "followers_count": {
+                        "type": "integer"
+                    },
+                    "share_url": {
+                        "type": "string"
+                    },
+                    "token": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "mine": {
+                        "type": "string"
+                    },
+                    "following": {
+                        "type": "boolean"
+                    },
+                    "owner": {
+                        "$ref": "#/components/schemas/PublicUserResource"
+                    },
+                    "rules": {
+                        "type": "object",
+                        "properties": {
+                            "creators": {
+                                "description": "Creators and topics that were deleted since are left out.",
+                                "anyOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 0,
+                                        "maxItems": 0
+                                    }
+                                ]
+                            },
+                            "topics": {
+                                "anyOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "minItems": 0,
+                                        "maxItems": 0
+                                    }
+                                ]
+                            },
+                            "platforms": {
+                                "type": "array",
+                                "items": {}
+                            },
+                            "keywords": {
+                                "type": "array",
+                                "items": {}
+                            }
+                        },
+                        "required": [
+                            "creators",
+                            "topics",
+                            "platforms",
+                            "keywords"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "public",
+                    "featured",
+                    "followers_count",
+                    "share_url",
+                    "token",
+                    "mine",
+                    "rules",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "SmartFeedResource"
             },
             "TopicResource": {
                 "type": "object",

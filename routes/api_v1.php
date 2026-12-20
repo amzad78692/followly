@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\PulseController;
 use App\Http\Controllers\Api\V1\RadarController;
 use App\Http\Controllers\Api\V1\SearchController;
 use App\Http\Controllers\Api\V1\SessionController;
+use App\Http\Controllers\Api\V1\SmartFeedController;
 use App\Http\Controllers\Api\V1\TopicController;
 use App\Http\Controllers\Api\V1\WatchlistController;
 use Illuminate\Support\Facades\Route;
@@ -168,6 +169,21 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::get('pulse', [PulseController::class, 'index'])->name('pulse');
     Route::get('pulse/activity', [PulseController::class, 'activity'])->name('pulse.activity');
     Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
+
+    // Smart Feeds
+    Route::controller(SmartFeedController::class)->prefix('feeds')->name('feeds.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('options', 'options')->name('options');
+        Route::get('shared/{token}', 'shared')->name('shared');
+        Route::get('shared/{token}/posts', 'posts')->name('posts');
+        Route::whereNumber('feed')->group(function () {
+            Route::patch('{feed}', 'update')->name('update');
+            Route::delete('{feed}', 'destroy')->name('destroy');
+            Route::post('{feed}/follow', 'follow')->name('follow');
+            Route::delete('{feed}/follow', 'unfollow')->name('unfollow');
+        });
+    });
 
     // Community
     Route::controller(CommunityController::class)->prefix('community')->name('community.')->group(function () {

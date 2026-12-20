@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->topic = Topic::factory()->create(['name' => 'Cooking', 'slug' => 'cooking', 'is_featured' => true]);
 });
 
-function communityPost(Topic $topic, ?Influencer $influencer = null, int $hoursAgo = 1, int $likes = 0, array $attributes = []): Post
+function apiCommunityPost(Topic $topic, ?Influencer $influencer = null, int $hoursAgo = 1, int $likes = 0, array $attributes = []): Post
 {
     $influencer ??= Influencer::factory()->create();
     $account = $influencer->accounts()->first() ?? InfluencerAccount::factory()->for($influencer)->create();
@@ -28,7 +28,7 @@ function communityPost(Topic $topic, ?Influencer $influencer = null, int $hoursA
 
 it('lists topics, featured first, with counts, and the ones the user follows', function () {
     $tech = Topic::factory()->create(['name' => 'Tech', 'slug' => 'tech']);
-    communityPost($this->topic);
+    apiCommunityPost($this->topic);
     $this->user->followedTopics()->attach($tech);
 
     $this->getJson('/api/v1/community')
@@ -57,10 +57,10 @@ it('takes topic suggestions', function () {
 it('shows a topic hub with stats, top creators and trending discussions', function () {
     $chef = Influencer::factory()->create(['name' => 'Chef']);
     $chef->topics()->attach($this->topic, ['weight' => 0.9]);
-    $hot = communityPost($this->topic, $chef, 2, 500);
-    communityPost($this->topic, null, 3, 5);
-    communityPost($this->topic, null, 24 * 10, 9999); // too old to trend
-    communityPost($this->topic, null, 1, 0, ['hidden_at' => now()]);
+    $hot = apiCommunityPost($this->topic, $chef, 2, 500);
+    apiCommunityPost($this->topic, null, 3, 5);
+    apiCommunityPost($this->topic, null, 24 * 10, 9999); // too old to trend
+    apiCommunityPost($this->topic, null, 1, 0, ['hidden_at' => now()]);
     $this->user->followedTopics()->attach($this->topic);
 
     $this->getJson('/api/v1/community/cooking')
@@ -79,11 +79,11 @@ it('shows a topic hub with stats, top creators and trending discussions', functi
 it('pages the topic feed, creator updates and trending posts', function () {
     $followed = Influencer::factory()->create();
     $this->user->follow($followed);
-    $mine = communityPost($this->topic, $followed, 5, 10);
-    $popular = communityPost($this->topic, null, 2, 900);
-    $newest = communityPost($this->topic, null, 1, 1);
-    communityPost($this->topic, null, 24 * 10, 9999);
-    communityPost(Topic::factory()->create(), null, 1); // another topic
+    $mine = apiCommunityPost($this->topic, $followed, 5, 10);
+    $popular = apiCommunityPost($this->topic, null, 2, 900);
+    $newest = apiCommunityPost($this->topic, null, 1, 1);
+    apiCommunityPost($this->topic, null, 24 * 10, 9999);
+    apiCommunityPost(Topic::factory()->create(), null, 1); // another topic
 
     $ids = fn (string $query) => collect($this->getJson('/api/v1/community/cooking/posts'.$query)->assertOk()->json('data'))->pluck('id')->all();
 

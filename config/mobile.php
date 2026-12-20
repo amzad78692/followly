@@ -50,7 +50,7 @@ return [
         'ios_bundle_ids' => ['com.followly.app'],
         'android_package' => 'com.followly.app',
         'android_sha256' => array_values(array_filter(array_map('trim', explode(',', (string) env('MOBILE_ANDROID_SHA256', ''))))),
-        'paths' => ['/influencers/*', '/c/*'],
+        'paths' => ['/influencers/*', '/c/*', '/f/*'],
     ],
 
     // List sizes for cursor-paginated endpoints: the app may ask for a page size up to max.

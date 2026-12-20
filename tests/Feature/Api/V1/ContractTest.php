@@ -139,6 +139,8 @@ it('returns the documented shape from every GET endpoint', function () {
     $topic = Topic::factory()->create();
     $collection = $user->collections()->create(['name' => 'Tech', 'is_public' => true, 'share_token' => 'share-token']);
     $collection->influencers()->attach($influencer);
+    // Its link uses the same token as the collection's, so one {token} serves both.
+    $feed = $user->smartFeeds()->create(['name' => 'Tech feed', 'share_token' => 'share-token', 'rules' => ['creators' => [$influencer->id]]]);
     $radar = $user->radars()->create(['type' => 'keyword', 'target' => 'Messi']);
     $user->notify(new KeywordAlertNotification($post, ['Messi'], ['keyword']));
 
@@ -146,6 +148,7 @@ it('returns the documented shape from every GET endpoint', function () {
         'influencer' => $influencer->slug,
         'post' => $post->id,
         'collection' => $collection->id,
+        'feed' => $feed->id,
         'token' => 'share-token',
         'topic' => $topic->id,
         'radar' => $radar->id,
