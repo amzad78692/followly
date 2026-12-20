@@ -152,6 +152,7 @@ it('returns the documented shape from every GET endpoint', function () {
         'notification' => $user->notifications()->value('id'),
         'session' => $user->tokens()->value('id'),
     ];
+    $slugs = ['topic' => $topic->slug];
     $query = ['api.v1.feed.new-count' => '?since='.urlencode(now()->subDay()->toIso8601ZuluString())];
 
     $docs = v1Docs();
@@ -162,7 +163,8 @@ it('returns the documented shape from every GET endpoint', function () {
             continue;
         }
 
-        $uri = preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $params[$m[1]], $route->uri());
+        // Community routes address a topic by slug ({topic:slug}).
+        $uri = preg_replace_callback('/\{(\w+)\??\}/', fn ($m) => $route->bindingFieldFor($m[1]) === 'slug' ? $slugs[$m[1]] : $params[$m[1]], $route->uri());
         $path = preg_replace('/\{(\w+)\??\}/', '{$1}', Str::after('/'.$route->uri(), '/api/v1'));
         $schema = $docs['paths'][$path]['get']['responses']['200']['content']['application/json']['schema'] ?? null;
 

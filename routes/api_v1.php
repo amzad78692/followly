@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CollectionController;
+use App\Http\Controllers\Api\V1\CommunityController;
 use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DiscoverController;
@@ -167,6 +168,15 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::get('pulse', [PulseController::class, 'index'])->name('pulse');
     Route::get('pulse/activity', [PulseController::class, 'activity'])->name('pulse.activity');
     Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
+
+    // Community
+    Route::controller(CommunityController::class)->prefix('community')->name('community.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('suggestions', 'suggest')->middleware('throttle:10,1')->name('suggest');
+        Route::get('{topic:slug}', 'show')->name('show');
+        Route::get('{topic:slug}/posts', 'posts')->name('posts');
+        Route::get('{topic:slug}/collections', 'collections')->name('collections');
+    });
 
     // AI Intelligence
     Route::controller(IntelligenceController::class)->prefix('intelligence')->name('intelligence.')->group(function () {
