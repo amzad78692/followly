@@ -391,21 +391,28 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 **Estimate:** 1–2 weeks, plus review waiting time.
 
 ### QA
-- [ ] Test plan covering every v1 screen and flow, on real devices (small and large Android, iPhone SE size, latest iPhone)
-- [ ] Test on slow and no network; error and retry states everywhere
-- [ ] Dark mode, large text / accessibility sizes, screen reader labels on main actions
-- [ ] Performance: feed scroll at 60 fps, image memory, cold start time
-- [ ] Crashlytics receiving reports from staging builds
+- [x] Test plan covering every v1 screen and flow, on real devices: `docs/test-plan.md` in the app repo (four devices, flows, push, links, network, performance)
+- [ ] **You:** run the test plan on the four devices with a staging build
+- [x] No network: an automated test opens every main screen offline, checks the offline state, and checks Try again recovers (it found the creator profile's Try again skipping its posts, fixed). Slow network is in the device test plan
+- [x] Dark mode, large text, screen reader labels: an automated test opens every main screen on a 320-point phone at 2× text in light and dark (found and fixed six overflows), and checks tap targets are labelled and at least 48 points
+- [x] Image memory: avatars and thumbnails decode at their shown size
+- [ ] **You:** measure scroll, memory and cold start on devices (test plan F1–F4)
+- [ ] Crashlytics (moved from Phase 9): add once the Firebase apps exist, with its Gradle plugin, then check reports arrive from staging builds
 - [ ] Internal testing: TestFlight and Play internal testing track with the client
 
 ### Store preparation
-- [ ] App Store listing: name, subtitle, description, keywords, screenshots (6.7" and 5.5" iPhone), app preview optional, support and privacy URLs
-- [ ] App Store privacy "nutrition labels" and Google Play Data safety form
-- [ ] iOS privacy manifest (`PrivacyInfo.xcprivacy`) for the app and its packages
-- [ ] Google Play: content rating, target audience, account deletion URL (`/data-deletion`), feature graphic
-- [ ] Reviewer demo account on production with followed creators, and review notes
-- [ ] Release signing: Android upload key (stored safely), iOS distribution certificate and profiles
-- [ ] Confirm the privacy policy and terms mention the mobile app and push notifications
+- [x] App Store and Play listing text, keywords, categories, URLs, screenshot list: `docs/store-listing.md`
+- [ ] **You:** take the screenshots with the reviewer account on a production build; replace the stand-in icon (gold F) with the Followly logo (`assets/icon/`, then `tool/make_icons.sh`); make the 1024 × 500 Play feature graphic
+- [x] App Store privacy labels and Play Data safety answers drafted in `docs/store-listing.md`
+- [ ] **You:** enter them in App Store Connect and Play Console
+- [x] iOS privacy manifest (`ios/Runner/PrivacyInfo.xcprivacy`); the packages ship their own
+- [ ] **You:** Google Play content rating questionnaire, target audience (18+), account deletion URL (`/data-deletion`, now covers the app), feature graphic
+- [x] Review notes drafted (`docs/store-listing.md`); the account comes from `php artisan mobile:test-account`
+- [ ] **You:** create the reviewer account on production and enter it in both stores
+- [x] Android release signing reads the upload key from `android/key.properties` (ignored by git); CI builds the prod release App Bundle (this caught staging and prod builds missing their App Links host, fixed)
+- [ ] **You:** create the upload key and iOS distribution signing (`docs/release.md`)
+- [x] Privacy policy and data deletion page cover the app (device name, push token, time zone, Google and Apple sign-in, photos only when picked, push providers, deleting in the app); effective date 20 December 2026. Terms already apply to the whole service
+- [ ] **You:** review the new privacy wording
 
 ### Release
 - [ ] Submit iOS for review; fix any rejection
