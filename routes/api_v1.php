@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\V1\AddCreatorController;
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CalendarController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CollectionController;
 use App\Http\Controllers\Api\V1\CommunityController;
+use App\Http\Controllers\Api\V1\CompareController;
 use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\DiscoverController;
@@ -169,6 +171,12 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
     Route::get('pulse', [PulseController::class, 'index'])->name('pulse');
     Route::get('pulse/activity', [PulseController::class, 'activity'])->name('pulse.activity');
     Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard');
+
+    // Calendar and Compare
+    Route::get('calendar', [CalendarController::class, 'index'])->name('calendar');
+    Route::get('calendar/posts', [CalendarController::class, 'posts'])->name('calendar.posts');
+    Route::get('compare', [CompareController::class, 'index'])->name('compare');
+    Route::get('compare/takeaway', [CompareController::class, 'takeaway'])->middleware('throttle:20,1')->name('compare.takeaway');
 
     // Smart Feeds
     Route::controller(SmartFeedController::class)->prefix('feeds')->name('feeds.')->group(function () {

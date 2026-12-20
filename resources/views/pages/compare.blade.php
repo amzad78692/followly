@@ -1,19 +1,18 @@
 <?php
 
-use App\AI\OpenAI;
+use App\Analytics\CreatorComparison;
 use App\Models\Influencer;
-use App\Models\Post;
-use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
 
-new #[Layout('components.layouts.dashboard'), Title('Creator Compare')] class extends Component {
-    public const PERIODS = [7, 30, 90];
+new #[Layout('components.layouts.dashboard'), Title('Creator Compare')] class extends Component
+{
+    public const PERIODS = CreatorComparison::PERIODS;
 
-    public const MAX = 5;
+    public const MAX = CreatorComparison::MAX;
 
     /** @var list<int> influencer ids, in the order they were added */
     #[Url]
@@ -30,8 +29,7 @@ new #[Layout('components.layouts.dashboard'), Title('Creator Compare')] class ex
     public function mount(): void
     {
         $this->period = in_array($this->period, self::PERIODS, true) ? $this->period : 30;
-        $ids = collect($this->creators)->map(fn ($id) => (int) $id)->filter()->unique()->take(self::MAX);
-        $this->creators = Influencer::whereIn('id', $ids)->pluck('id')->sortBy(fn ($id) => $ids->search($id))->values()->all();
+        $this->creators = CreatorComparison::creators($this->creators);
     }
 
     public function updatedPeriod(): void
@@ -63,39 +61,11 @@ new #[Layout('components.layouts.dashboard'), Title('Creator Compare')] class ex
         $this->creators = array_values(array_diff($this->creators, [$id]));
     }
 
-    /**
-     * One row of numbers per creator. Views and engagement are null ("Not available") when none of
-     * the creator's posts in the period report them, so a missing metric never reads as 0.
-     */
+    /** One row of numbers per creator (see CreatorComparison::rows). */
     #[Computed]
     public function rows()
     {
-        $posts = Post::visible()
-            ->whereIn('influencer_id', $this->creators)
-            ->where('published_at', '>=', now()->subDays($this->period))
-            ->get(['influencer_id', 'metrics'])
-            ->groupBy('influencer_id');
-
-        return Influencer::whereIn('id', $this->creators)
-            ->with(['accounts:id,influencer_id,platform', 'topics' => fn ($q) => $q->orderByDesc('influencer_topic.weight')])
-            ->get()
-            ->sortBy(fn (Influencer $i) => array_search($i->id, $this->creators, true))
-            ->map(function (Influencer $influencer) use ($posts) {
-                $own = $posts->get($influencer->id, collect());
-                $views = $own->pluck('metrics.views')->filter(fn ($v) => $v !== null);
-                $engaged = $own->filter(fn (Post $p) => isset($p->metrics['likes']) || isset($p->metrics['comments']));
-
-                return [
-                    'influencer' => $influencer,
-                    'posts' => $own->count(),
-                    'per_week' => round($own->count() / ($this->period / 7), 1),
-                    'views' => $views->isEmpty() ? null : (int) $views->sum(),
-                    'engagement' => $engaged->isEmpty() ? null : (int) round($engaged->avg(fn (Post $p) => ($p->metrics['likes'] ?? 0) + ($p->metrics['comments'] ?? 0))),
-                    'topics' => $influencer->topics->take(3)->pluck('name')->all(),
-                    'platforms' => $influencer->accounts->pluck('platform')->unique()->values(),
-                ];
-            })
-            ->values();
+        return app(CreatorComparison::class)->rows($this->creators, $this->period);
     }
 
     public function shareUrl(): string
@@ -103,35 +73,11 @@ new #[Layout('components.layouts.dashboard'), Title('Creator Compare')] class ex
         return route('compare', ['creators' => $this->creators, 'period' => $this->period]);
     }
 
-    /** The AI key takeaway, cached per creator set and period; null when AI is off or the call failed. */
+    /** The AI key takeaway, once wire:init has asked for it; null when AI is off or the call failed. */
     #[Computed]
     public function takeaway(): ?string
     {
-        if (! $this->loadTakeaway || count($this->creators) < 2 || ! app(OpenAI::class)->available()) {
-            return null;
-        }
-
-        $key = 'compare-takeaway:'.collect($this->creators)->sort()->join(',').":{$this->period}";
-
-        return Cache::remember($key, now()->addDay(), function () {
-            $input = $this->rows->map(fn (array $row) => [
-                'creator' => $row['influencer']->name,
-                'posts' => $row['posts'],
-                'posts_per_week' => $row['per_week'],
-                'total_views' => $row['views'] ?? 'not available',
-                'average_engagement_per_post' => $row['engagement'] ?? 'not available',
-                'top_topics' => $row['topics'],
-                'platforms' => $row['platforms']->map->label()->all(),
-            ]);
-
-            return app(OpenAI::class)->json(
-                'large',
-                'You compare social media creators for a fan. In one or two plain sentences, give the single most useful takeaway from these numbers over the last '.$this->period.' days. Do not invent numbers; ignore metrics marked not available.',
-                json_encode($input),
-                'compare_takeaway',
-                ['type' => 'object', 'additionalProperties' => false, 'required' => ['takeaway'], 'properties' => ['takeaway' => ['type' => 'string']]],
-            )['takeaway'] ?? null;
-        });
+        return $this->loadTakeaway ? app(CreatorComparison::class)->takeaway($this->creators, $this->period) : null;
     }
 }; ?>
 

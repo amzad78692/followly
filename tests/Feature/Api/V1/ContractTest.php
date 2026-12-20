@@ -156,7 +156,12 @@ it('returns the documented shape from every GET endpoint', function () {
         'session' => $user->tokens()->value('id'),
     ];
     $slugs = ['topic' => $topic->slug];
-    $query = ['api.v1.feed.new-count' => '?since='.urlencode(now()->subDay()->toIso8601ZuluString())];
+    $query = [
+        'api.v1.feed.new-count' => '?since='.urlencode(now()->subDay()->toIso8601ZuluString()),
+        'api.v1.calendar.posts' => '?date='.$post->published_at->toDateString(),
+        'api.v1.compare' => "?influencers[]={$influencer->id}",
+        'api.v1.compare.takeaway' => "?influencers[]={$influencer->id}",
+    ];
 
     $docs = v1Docs();
     $checked = 0;
