@@ -108,6 +108,9 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => '/auth/google/callback',
+        // The phone app's Android and iOS OAuth client IDs (comma separated). Its ID tokens are
+        // accepted when issued to one of these or to the web client above.
+        'mobile_client_ids' => array_filter(array_map('trim', explode(',', (string) env('GOOGLE_MOBILE_CLIENT_IDS')))),
     ],
 
     // Client secret is generated from the .p8 key on each request, so it never expires.
@@ -118,6 +121,8 @@ return [
         'team_id' => env('APPLE_TEAM_ID'),
         'private_key' => env('APPLE_PRIVATE_KEY'), // absolute path to AuthKey_XXXX.p8
         'redirect' => '/auth/apple/callback',
+        // Bundle IDs whose Sign in with Apple identity tokens are accepted (the phone app).
+        'audiences' => array_filter(array_map('trim', explode(',', (string) env('APPLE_BUNDLE_IDS', 'com.followly.app')))),
     ],
 
     // Admin dashboard traffic numbers. The tracking tag's measurement ID lives in Admin > Settings > General.

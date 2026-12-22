@@ -2,8 +2,11 @@
 
 use App\Enums\Platform;
 use App\Models\Admin;
+use App\Models\User;
 use App\Platforms\Data\AccountData;
 use App\Platforms\PlatformManager;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Fakes\FakeDriver;
@@ -23,6 +26,11 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
  // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Feature');
+
+// The phone API must not load relations one row at a time: a lazy load in a list fails the test.
+pest()->beforeEach(fn () => Model::preventLazyLoading())
+    ->afterEach(fn () => Model::preventLazyLoading(false))
+    ->in('Feature/Api');
 
 /*
 |--------------------------------------------------------------------------
@@ -112,4 +120,87 @@ function superAdmin(array $attributes = []): Admin
     $admin->assignRole($role);
 
     return $admin;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Phone app API (/api/v1)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Send the following requests with a phone app token (`mobile` ability) for the user.
+ */
+function actingAsMobile(?User $user = null): User
+{
+    $user ??= User::factory()->create();
+
+    test()->withToken($user->createToken('Pixel 9', ['mobile'])->plainTextToken);
+
+    // The guard keeps the user of the last request; forget it so a second call switches users.
+    app('auth')->forgetGuards();
+
+    return $user;
+}
+
+/**
+ * Every id of a cursor-paginated /api/v1 list, following next_cursor page by page.
+ */
+function allPages($test, string $uri, int $perPage = 2): array
+{
+    $ids = [];
+    $cursor = null;
+
+    do {
+        $separator = str_contains($uri, '?') ? '&' : '?';
+        $page = $test->getJson($uri.$separator.'per_page='.$perPage.($cursor ? '&cursor='.urlencode($cursor) : ''))->assertOk()->json();
+        $ids = [...$ids, ...array_column($page['data'], 'id')];
+        $cursor = $page['meta']['next_cursor'];
+    } while ($cursor);
+
+    return $ids;
+}
+
+/**
+ * @return array{0: string, 1: string} private and public key in PEM form
+ */
+function makeKey(array $options): array
+{
+    // PHP on Windows may have no openssl.cnf, and key generation needs one.
+    $config = tempnam(sys_get_temp_dir(), 'ssl');
+    file_put_contents($config, "[req]\ndefault_bits=2048\ndistinguished_name=dn\n[dn]\n");
+    $options['config'] = $config;
+
+    $key = openssl_pkey_new($options);
+    openssl_pkey_export($key, $pem, null, $options);
+
+    return [$pem, openssl_pkey_get_details($key)['key']];
+}
+
+function makeRsaKey(): string
+{
+    return makeKey(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA])[0];
+}
+
+function useFcm(): void
+{
+    $pem = makeRsaKey();
+
+    $path = tempnam(sys_get_temp_dir(), 'fcm');
+    file_put_contents($path, json_encode([
+        'project_id' => 'followly',
+        'client_email' => 'push@followly.iam.gserviceaccount.com',
+        'private_key' => $pem,
+        'token_uri' => 'https://oauth2.googleapis.com/token',
+    ]));
+
+    config(['services.push.fcm_credentials' => $path]);
+}
+
+function fakeFcm(int $status = 200): void
+{
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'google-token']),
+        'fcm.googleapis.com/*' => Http::response([], $status),
+    ]);
 }

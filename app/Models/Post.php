@@ -78,6 +78,12 @@ class Post extends Model
         return $this->belongsToMany(Topic::class);
     }
 
+    /** Users who bookmarked the post. */
+    public function savedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'saved_posts')->withTimestamps();
+    }
+
     /**
      * Posts an admin has not hidden.
      */

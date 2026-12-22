@@ -62,3 +62,22 @@ AI: `OPENAI_API_KEY` turns on post tagging, summaries, briefings and the Compare
    - `topics:weights` daily 05:00, `ai:briefings` daily 06:00
    - `notifications:digest daily|weekly`, `notifications:daily-summary` hourly, `apify:costs` every 5 min
 10. Smoke test as a user: `/pulse`, `/leaderboard`, `/for-you`, `/radar`, `/calendar`, `/compare`, and in Arabic (`/ar`).
+
+## Phone app API (`/api/v1`)
+
+The API of the Followly Android and iOS apps (`com.followly.app`). Plan and progress: `mobile-app-plan.md`. Docs for the app team: `docs/api/README.md` (OpenAPI file `docs/api/v1.json`, also at `/docs/api/v1` for admins). `/api/watch/*` and `/api/mobile/login` are unchanged.
+
+### Deploy checklist (phone app API)
+
+1. Back up the database (`php artisan db:backup`).
+2. Pull the code, then `composer install --no-dev --optimize-autoloader` (adds `firebase/php-jwt`).
+3. Fill the new `.env` keys from `.env.example`:
+   - `MOBILE_*`: minimum and latest app versions, store links, rate limits. Raise `MOBILE_*_MIN_VERSION` only when old app builds must stop working.
+   - `GOOGLE_MOBILE_CLIENT_IDS`: the Android and iOS OAuth client ids from Google Cloud, comma separated. Google sign-in in the app is refused until this is set.
+   - `APPLE_BUNDLE_IDS`: `com.followly.app` (plus the web Service ID already in `APPLE_CLIENT_ID`).
+   - Push: the phone app gets its pushes through FCM on Android and iOS, with the `FCM_CREDENTIALS_PATH` the watch apps already use. In the Firebase console, add the Android app `com.followly.app` and the iOS app `com.followly.app` to that project, and upload the APNs key there (Project settings, Cloud Messaging) so Firebase can reach iPhones.
+   - `MOBILE_IOS_TEAM_ID` (defaults to `APPLE_TEAM_ID`) and `MOBILE_ANDROID_SHA256`: turn on `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`, so creator and shared collection links open the app.
+4. `php artisan migrate --force` (adds `device_tokens.app`, migration `2026_12_19_100000`).
+5. `php artisan optimize`, then `php artisan queue:restart`.
+6. Test accounts for the app team and the store reviewers: `php artisan mobile:test-account reviewer@example.com`. It prints a password once; it follows the 10 most tracked creators so My Feed has posts.
+7. Smoke test: `GET /api/v1/app/config`, sign in with the test account (`POST /api/v1/auth/login`), `GET /api/v1/feed`, `GET /api/v1/discover`.

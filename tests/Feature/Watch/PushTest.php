@@ -3,6 +3,7 @@
 use App\Enums\Platform;
 use App\Events\PostsSynced;
 use App\Jobs\SendPush;
+use App\Models\AiBriefing;
 use App\Models\DeviceToken;
 use App\Models\Influencer;
 use App\Models\InfluencerAccount;
@@ -46,50 +47,6 @@ function syncFresh(InfluencerAccount $account, int $posts = 1): void
         'title' => 'A video',
         'published_at' => now()->subHour(),
     ])->all()));
-}
-
-/**
- * @return array{0: string, 1: string} private and public key in PEM form
- */
-function makeKey(array $options): array
-{
-    // PHP on Windows may have no openssl.cnf, and key generation needs one.
-    $config = tempnam(sys_get_temp_dir(), 'ssl');
-    file_put_contents($config, "[req]\ndefault_bits=2048\ndistinguished_name=dn\n[dn]\n");
-    $options['config'] = $config;
-
-    $key = openssl_pkey_new($options);
-    openssl_pkey_export($key, $pem, null, $options);
-
-    return [$pem, openssl_pkey_get_details($key)['key']];
-}
-
-function makeRsaKey(): string
-{
-    return makeKey(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA])[0];
-}
-
-function useFcm(): void
-{
-    $pem = makeRsaKey();
-
-    $path = tempnam(sys_get_temp_dir(), 'fcm');
-    file_put_contents($path, json_encode([
-        'project_id' => 'followly',
-        'client_email' => 'push@followly.iam.gserviceaccount.com',
-        'private_key' => $pem,
-        'token_uri' => 'https://oauth2.googleapis.com/token',
-    ]));
-
-    config(['services.push.fcm_credentials' => $path]);
-}
-
-function fakeFcm(int $status = 200): void
-{
-    Http::fake([
-        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'google-token']),
-        'fcm.googleapis.com/*' => Http::response([], $status),
-    ]);
 }
 
 it('queues an alert with a link to the stored update', function () {
@@ -335,6 +292,55 @@ it('sends alerts to the watch only when a user has a watch and a phone', functio
     Http::assertNotSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'phone');
 });
 
+it('sends alerts to the watch and the Followly phone app, but not the companion', function () {
+    useFcm();
+    fakeFcm();
+    addDevice($this->user, 'wear_os', 'watch');
+    addDevice($this->user, 'android', 'companion');
+    addDevice($this->user, 'android', 'phone-app')->update(['app' => DeviceToken::APP_MOBILE]);
+
+    syncFresh($this->account);
+
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'watch');
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'phone-app');
+    Http::assertNotSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'companion');
+});
+
+it('sends the iOS phone app its pushes through FCM, on the right Android channel', function () {
+    useFcm();
+    fakeFcm();
+    addDevice($this->user, 'ios', 'iphone-app')->update(['app' => DeviceToken::APP_MOBILE]);
+    addDevice($this->user, 'android', 'android-app')->update(['app' => DeviceToken::APP_MOBILE]);
+
+    syncFresh($this->account);
+
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'iphone-app'
+        && $request['message']['apns']['payload']['aps']['sound'] === 'default');
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'android-app'
+        && $request['message']['android']['notification']['channel_id'] === 'posts');
+});
+
+it('picks the Android channel from the push type', function (array $data, string $channel) {
+    expect(PushSender::androidChannel($data))->toBe($channel);
+})->with([
+    'new posts' => [['type' => 'new-post'], 'posts'],
+    'Radar alert' => [['type' => 'keyword-alert', 'breaking' => '0'], 'alerts'],
+    'breaking' => [['type' => 'keyword-alert', 'breaking' => '1'], 'breaking'],
+    'daily summary' => [['type' => 'daily-summary'], 'digest'],
+    'daily briefing' => [['type' => 'briefing'], 'digest'],
+]);
+
+it('gives the watch companion no phone app channel', function () {
+    useFcm();
+    fakeFcm();
+    addDevice($this->user, 'android', 'companion');
+
+    syncFresh($this->account);
+
+    Http::assertSent(fn (Request $request) => isset($request['message']) && $request['message']['token'] === 'companion'
+        && ! isset($request['message']['android']['notification']) && ! isset($request['message']['apns']));
+});
+
 it('sends alerts to the phone companion when there is no watch app', function () {
     useFcm();
     fakeFcm();
@@ -385,4 +391,34 @@ it('pushes the daily summary only in the local evening and only with news', func
         && $job->title === "Today's update"
         && $job->body === '1 new post from 1 creator'
         && $job->data === ['type' => 'daily-summary']);
+});
+
+it('pushes the Daily Briefing in the local morning to users who turned it on, once', function () {
+    Queue::fake([SendPush::class]);
+    $this->user->update(['user_preferences' => ['ai' => ['briefing_push' => true]]]);
+    addDevice($this->user, 'android', 'kuwait', 'Asia/Kuwait');
+
+    $off = User::factory()->create();
+    addDevice($off, 'android', 'off', 'Asia/Kuwait');
+    AiBriefing::create(['user_id' => $off->id, 'date' => today(), 'content' => ['headline' => 'Not wanted', 'sections' => []]]);
+
+    $this->travelTo(now('Asia/Kuwait')->setTime(8, 0));
+    $this->artisan('notifications:briefing')->assertSuccessful();
+    Queue::assertNothingPushed(); // no briefing yet
+
+    AiBriefing::create(['user_id' => $this->user->id, 'date' => today(), 'content' => ['headline' => 'Rockets everywhere', 'sections' => []]]);
+
+    $this->travelTo(now('Asia/Kuwait')->setTime(7, 0));
+    $this->artisan('notifications:briefing')->assertSuccessful();
+    Queue::assertNothingPushed(); // not morning yet
+
+    $this->travelTo(now('Asia/Kuwait')->setTime(8, 0));
+    $this->artisan('notifications:briefing')->assertSuccessful();
+    $this->artisan('notifications:briefing')->assertSuccessful();
+
+    Queue::assertPushed(SendPush::class, 1);
+    Queue::assertPushed(SendPush::class, fn (SendPush $job) => $job->userId === $this->user->id
+        && $job->title === 'Your Daily Briefing'
+        && $job->body === 'Rockets everywhere'
+        && $job->data === ['type' => 'briefing']);
 });
