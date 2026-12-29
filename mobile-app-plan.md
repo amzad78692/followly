@@ -127,13 +127,13 @@ The selected tab is gold with the solid icon; the others are grey with the outli
 - [x] Design: reuse the web design (no new mockups)
 - [x] Bottom tab bar: My Feed, For You, Discover, Radar, Collections (same as the web phone tab bar)
 - [ ] Check that `com.followly.app` and the name "Followly" are free in App Store Connect and Play Console
-- [ ] Create the `followly-mobile` repository on GitHub
+- [x] Create the `followly-mobile` repository on GitHub
 - [ ] Analytics and crash reporting: Firebase Analytics and Crashlytics proposed
 
 ### Design (reuse the web)
-- [ ] Take the colours, font, radius and spacing from the web Tailwind theme (`resources/css/app.css`) into a design-token list
+- [x] Take the colours, font, radius and spacing from the web Tailwind theme (`resources/css/app.css`) into a design-token list (done in Phase 6: `lib/core/theme/tokens.dart` and `colors.dart` in the app)
 - [ ] Screenshot every v1 web page at phone width (light and dark) as the reference for each app screen
-- [ ] App icon and splash screen from the existing Followly logo (`public/favicon.svg`, `apple-touch-icon.png`)
+- [x] App icon and splash screen from the existing Followly logo (`public/favicon.svg`, `apple-touch-icon.png`) (set up in Phase 10 with a stand-in gold F; swap in the real logo before release, see Phase 10)
 - [ ] Store screenshots style
 
 ---
