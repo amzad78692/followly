@@ -49,7 +49,7 @@ class UserProfileController extends Controller
         $feeds->each(fn ($f) => $f->setAttribute('following', $followedFeeds->has($f->id)));
 
         $influencers = $user->follows()->select('influencer_id');
-        $similar = User::where('is_public', true)
+        $similar = User::where('is_public', true)->visibleTo($viewer)
             ->whereKeyNot([$user->id, $viewer->id])
             ->whereIn('id', Follow::whereIn('influencer_id', $influencers)->select('user_id'))
             ->withCount(['follows as shared_count' => fn ($q) => $q->whereIn('influencer_id', $influencers)])
@@ -90,6 +90,8 @@ class UserProfileController extends Controller
             throw ValidationException::withMessages(['user' => 'You cannot follow yourself.']);
         }
 
+        abort_if($user->hasBlocked($viewer), 403, __('You can\'t follow this user.'));
+
         $viewer->following()->syncWithoutDetaching([$user->id]);
 
         return response()->json(['data' => ['following' => true, 'followers_count' => $user->followers()->count()]]);
@@ -125,7 +127,7 @@ class UserProfileController extends Controller
     protected function people(Request $request, BelongsToMany $relation): JsonResponse
     {
         $page = Pagination::paginate(
-            $relation->where('users.is_public', true)->with('media')
+            $relation->where('users.is_public', true)->visibleTo($request->user())->with('media')
                 // By alias: the cursor would otherwise read the user's own dates.
                 ->select('users.*', 'user_follows.created_at as followed_at')
                 ->orderByDesc('followed_at')->orderByDesc('users.id'),
@@ -138,9 +140,21 @@ class UserProfileController extends Controller
         return Pagination::response($page, PublicUserResource::class);
     }
 
-    /** A private profile is not found for anyone but its owner. */
+    /**
+     * A private or suspended profile is not found for anyone but its owner, and a blocked user's
+     * profile is not found for the user who blocked them.
+     */
     protected function visible(User $viewer, User $user): void
     {
-        abort_unless($user->is_public || $user->is($viewer), 404);
+        abort_unless(static::canSee($viewer, $user), 404);
+    }
+
+    public static function canSee(User $viewer, User $user): bool
+    {
+        if ($user->is($viewer)) {
+            return true;
+        }
+
+        return $user->is_public && ! $user->isSuspended() && ! $viewer->hasBlocked($user);
     }
 }

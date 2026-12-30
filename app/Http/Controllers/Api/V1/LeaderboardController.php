@@ -113,7 +113,7 @@ class LeaderboardController extends Controller
     protected function collections(Request $request): array
     {
         $user = $request->user();
-        $collections = Collection::where('is_public', true)
+        $collections = Collection::where('is_public', true)->visibleTo($user)
             ->with(['user', 'media'])
             ->withCount('influencers')
             ->orderByDesc('followers_count')

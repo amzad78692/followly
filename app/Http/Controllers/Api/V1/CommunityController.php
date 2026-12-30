@@ -141,7 +141,7 @@ class CommunityController extends Controller
     public function collections(Request $request, Topic $topic): JsonResponse
     {
         $user = $request->user();
-        $collections = Collection::where('is_public', true)
+        $collections = Collection::where('is_public', true)->visibleTo($user)
             ->whereHas('influencers.topics', fn (Builder $q) => $q->whereKey($topic->id))
             ->with(['user', 'media', 'influencers' => fn ($q) => $q->with('media')->limit(5)])
             ->withCount('influencers')

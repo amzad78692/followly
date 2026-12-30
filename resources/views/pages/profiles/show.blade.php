@@ -17,7 +17,7 @@ new class extends Component {
     {
         $this->profile = User::where('username', $username)->firstOrFail();
 
-        abort_unless($this->profile->is_public || auth()->id() === $this->profile->id, 404);
+        abort_unless(($this->profile->is_public && ! $this->profile->isSuspended()) || auth()->id() === $this->profile->id, 404);
     }
 
     #[Computed]

@@ -122,6 +122,10 @@ class AuthController extends Controller
 
     protected function signedIn(User $user, string $deviceName, bool $isNew = false): JsonResponse
     {
+        if ($user->isSuspended()) {
+            return ApiError::response(403, __('This account has been suspended.'));
+        }
+
         return new JsonResponse(['data' => [
             'token' => $user->createToken($deviceName, ['mobile'])->plainTextToken,
             'token_type' => 'Bearer',

@@ -65,7 +65,7 @@ class CollectionController extends Controller
     public function followed(Request $request): JsonResponse
     {
         $page = Pagination::paginate(
-            $request->user()->followedCollections()->where('is_public', true)
+            $request->user()->followedCollections()->where('is_public', true)->visibleTo($request->user())
                 ->with(['user', 'influencers.media', 'media'])->withCount('influencers')
                 // By alias: the cursor would otherwise read the collection's own dates.
                 ->select('collections.*', 'collection_follows.created_at as followed_at')
@@ -90,7 +90,7 @@ class CollectionController extends Controller
      */
     public function show(Request $request, Collection $collection): CollectionResource
     {
-        abort_unless($collection->user_id === $request->user()->id || $collection->is_public, 404);
+        abort_unless($collection->user_id === $request->user()->id || ($collection->is_public && $this->ownerVisible($collection, $request->user())), 404);
 
         return new CollectionResource($this->full($collection, $request->user()));
     }
@@ -101,6 +101,7 @@ class CollectionController extends Controller
     public function shared(Request $request, string $token): CollectionResource
     {
         $collection = Collection::where('share_token', $token)->firstOrFail();
+        abort_unless($this->ownerVisible($collection, $request->user()), 404);
 
         return new CollectionResource($this->full($collection, $request->user()));
     }
@@ -226,7 +227,7 @@ class CollectionController extends Controller
             'topic' => ['nullable', 'integer'],
         ]);
 
-        $query = $this->explorable()
+        $query = $this->explorable($request->user())
             ->when($validated['topic'] ?? null, fn (Builder $q, $topic) => $q->whereIn('collections.id', DB::table('collection_influencer')
                 ->whereIn('influencer_id', DB::table('influencer_topic')->where('topic_id', $topic)->select('influencer_id'))
                 ->select('collection_id')));
@@ -239,7 +240,7 @@ class CollectionController extends Controller
             default => $query->orderByDesc('followers_count')->latest(),
         })->orderByDesc('id')->limit(self::EXPLORE_LIMIT)->get();
 
-        $featured = $this->explorable()->whereNotNull('featured_at')->latest('featured_at')->limit(self::FEATURED_LIMIT)->get();
+        $featured = $this->explorable($request->user())->whereNotNull('featured_at')->latest('featured_at')->limit(self::FEATURED_LIMIT)->get();
 
         $this->markFollowing($collections->concat($featured), $request->user());
 
@@ -257,7 +258,7 @@ class CollectionController extends Controller
      */
     public function follow(Request $request, Collection $collection): CollectionResource
     {
-        abort_unless($collection->is_public, 404);
+        abort_unless($collection->is_public && $this->ownerVisible($collection, $request->user()), 404);
 
         $request->user()->followedCollections()->syncWithoutDetaching([$collection->id]);
         $collection->update(['followers_count' => $collection->followers()->count()]);
@@ -278,7 +279,7 @@ class CollectionController extends Controller
      */
     public function followAll(Request $request, Collection $collection): JsonResponse
     {
-        abort_unless($collection->is_public, 404);
+        abort_unless($collection->is_public && $this->ownerVisible($collection, $request->user()), 404);
 
         $user = $request->user();
         $new = $collection->influencers()->whereNotIn('influencers.id', $user->follows()->select('influencer_id'))->get();
@@ -306,9 +307,24 @@ class CollectionController extends Controller
         return $validated;
     }
 
-    protected function explorable(): Builder
+    /**
+     * Another user's collection is not found once its owner is suspended, or for a user who
+     * blocked the owner.
+     */
+    protected function ownerVisible(Collection $collection, User $viewer): bool
     {
-        return Collection::where('is_public', true)->whereNotNull('share_token')
+        if ($collection->user_id === $viewer->id) {
+            return true;
+        }
+
+        $owner = $collection->user()->first();
+
+        return $owner !== null && ! $owner->isSuspended() && ! $viewer->hasBlocked($owner);
+    }
+
+    protected function explorable(User $viewer): Builder
+    {
+        return Collection::where('is_public', true)->whereNotNull('share_token')->visibleTo($viewer)
             ->with(['user', 'influencers.media', 'media'])->withCount('influencers');
     }
 

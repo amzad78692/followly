@@ -20,6 +20,8 @@ class CollectionResource extends Resource
             'description' => $this->description,
             'public' => (bool) $this->is_public,
             'featured' => $this->featured_at !== null,
+            // Taken down by a moderator after a report: it stays private and can't be shared.
+            'hidden' => $this->hidden_at !== null,
             'cover' => $this->coverUrl(),
             'followers_count' => (int) $this->followers_count,
             'share_url' => $this->share_token ? route('collections.shared', $this->share_token) : null,

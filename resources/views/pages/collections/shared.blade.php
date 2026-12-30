@@ -15,6 +15,8 @@ new class extends Component {
     public function mount(string $token): void
     {
         $this->collection = Collection::where('share_token', $token)->firstOrFail();
+
+        abort_if($this->collection->user?->isSuspended() && auth()->id() !== $this->collection->user_id, 404);
     }
 
     public function rendering($view): void

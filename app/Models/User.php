@@ -7,10 +7,12 @@ use App\Enums\DigestFrequency;
 use App\Enums\Platform;
 use App\Enums\RadarType;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +113,7 @@ class User extends Authenticatable implements HasMedia
             'is_public' => 'boolean',
             // interests, content_mix (followed / balanced / discovery), freshness (latest / relevant), post_types, platforms, language
             'user_preferences' => 'array',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -213,6 +216,91 @@ class User extends Authenticatable implements HasMedia
     public function followers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_follows', 'followed_id', 'follower_id')->withTimestamps();
+    }
+
+    /** Users this user blocked: hidden from them, and unable to follow them. */
+    public function blockedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'blocks', 'blocker_id', 'blocked_id')->withTimestamps();
+    }
+
+    /** Users who blocked this user. */
+    public function blockedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'blocks', 'blocked_id', 'blocker_id')->withTimestamps();
+    }
+
+    public function hasBlocked(User $user): bool
+    {
+        return $this->blockedUsers()->whereKey($user->id)->exists();
+    }
+
+    /**
+     * Block a user. Follows between the two go both ways, so neither shows in the other's
+     * followers or following.
+     */
+    public function block(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            $this->blockedUsers()->syncWithoutDetaching([$user->id]);
+            $this->following()->detach($user->id);
+            $this->followers()->detach($user->id);
+        });
+    }
+
+    public function unblock(User $user): void
+    {
+        $this->blockedUsers()->detach($user->id);
+    }
+
+    /**
+     * Leaves out users the viewer blocked and suspended users (but never the viewer).
+     */
+    public function scopeVisibleTo(Builder $query, User $viewer): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull($this->qualifyColumn('suspended_at'))->orWhere($this->qualifyColumn('id'), $viewer->id))
+            ->whereNotIn($this->qualifyColumn('id'), $viewer->blockedUsers()->select('users.id'));
+    }
+
+    /** Reports other users made about this profile. */
+    public function reports(): MorphMany
+    {
+        return $this->morphMany(Report::class, 'reportable');
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Suspend the account after a report: every app and watch token is revoked, sign-in is
+     * refused, and the profile and its collections are hidden from everyone else.
+     */
+    public function suspend(): void
+    {
+        DB::transaction(function () {
+            $this->forceFill(['suspended_at' => now()])->save();
+            $this->tokens()->delete();
+        });
+    }
+
+    public function unsuspend(): void
+    {
+        $this->forceFill(['suspended_at' => null])->save();
+    }
+
+    /** Moderation: remove the bio after a report. */
+    public function clearBio(): void
+    {
+        $this->update(['bio' => null]);
+    }
+
+    /** Moderation: remove the profile photo and cover after a report. */
+    public function removePhotos(): void
+    {
+        $this->clearMediaCollection('users');
+        $this->clearMediaCollection('banners');
     }
 
     public function profileUrl(): string

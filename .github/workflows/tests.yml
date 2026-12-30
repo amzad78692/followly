@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pest:
+    name: Pest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # AppServiceProvider reads the database while booting (composer's package:discover too),
+      # so point everything at SQLite before the first artisan command. phpunit.xml uses :memory:.
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, gd, sqlite3, pdo_sqlite, zip, bcmath, exif
+          coverage: none
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.lock') }}
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          touch database/database.sqlite
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: php artisan key:generate
+      - run: php artisan test --compact

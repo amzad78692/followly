@@ -18,6 +18,10 @@
                 <p class="mt-2">Do not misuse the service, impersonate others, infringe rights, circumvent access controls, harvest data unlawfully, spam or interfere with service operation.</p>
             </section>
             <section>
+                <h2 class="text-xl font-bold text-zinc-900">Your Profile And Collections</h2>
+                <p class="mt-2">Objectionable content is not allowed in profiles, collections or anything else you share on Followly, including hateful, harassing, sexually explicit, violent, misleading or illegal content. Anyone can report a profile or collection, or block a user, from the app; we review reports and may remove content or suspend accounts that break these terms.</p>
+            </section>
+            <section>
                 <h2 class="text-xl font-bold text-zinc-900">External Content And Intellectual Property</h2>
                 <p class="mt-2">Creators and relevant rights holders retain rights to their content. Followly does not claim ownership of third-party posts. Embedded or linked content may disappear or change and remains subject to third-party terms. Creators can ask us to remove their content by following our <a href="{{ route('data-deletion') }}" wire:navigate class="text-accent hover:underline">data deletion instructions</a>.</p>
             </section>

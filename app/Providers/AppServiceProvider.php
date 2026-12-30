@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use Amzad\FilamentTranslatableGroup\TranslatableGroup;
+use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\RecordActivity;
+use App\Models\User;
 use App\Platforms\PlatformManager;
 use App\Policies\ActivityPolicy;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use SocialiteProviders\Apple\Provider as AppleProvider;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 use Spatie\Activitylog\Models\Activity;
@@ -55,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Here rather than bootstrap/app.php; runs after the session has started.
         $this->app['router']->pushMiddlewareToGroup('web', RecordActivity::class);
+        $this->app['router']->pushMiddlewareToGroup('web', EnsureNotSuspended::class);
+
+        // A suspended account's tokens stop working at once, even one made after suspension.
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $token, bool $isValid) => $isValid && ! ($token->tokenable instanceof User && $token->tokenable->isSuspended())
+        );
 
         // Imports are started by Admins, not Users.
         Import::polymorphicUserRelationship();
@@ -120,5 +130,10 @@ class AppServiceProvider extends ServiceProvider
         // Phone app (/api/v1): sign-in attempts per email and IP, everything else per user.
         RateLimiter::for('mobile-auth', fn (Request $request) => Limit::perMinute(config('mobile.rate_limits.auth'))->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
         RateLimiter::for('mobile-api', fn (Request $request) => Limit::perMinute(config('mobile.rate_limits.api'))->by($request->user()?->id ?: $request->ip()));
+        // Reports of profiles and collections: enough for real use, too few to flood the review queue.
+        RateLimiter::for('mobile-report', fn (Request $request) => [
+            Limit::perMinute(5)->by('minute:'.($request->user()?->id ?: $request->ip())),
+            Limit::perDay(30)->by('day:'.($request->user()?->id ?: $request->ip())),
+        ]);
     }
 }

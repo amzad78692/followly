@@ -64,6 +64,8 @@ class DeviceAuthController extends Controller
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        abort_if($user->isSuspended(), 403, __('This account has been suspended.'));
+
         return ['token' => $user->createToken($validated['device_name'], ['watch'])->plainTextToken];
     }
 

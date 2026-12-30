@@ -42,10 +42,12 @@ class CollectionResource extends Resource
                 TextColumn::make('influencers_count')->label('Creators')->numeric(),
                 TextColumn::make('followers_count')->label('Followers')->numeric()->sortable(),
                 TextColumn::make('featured_at')->dateTime()->sortable()->placeholder('Not featured'),
+                TextColumn::make('hidden_at')->label('Hidden')->since()->badge()->color('danger')->placeholder('—'),
             ])
             ->filters([
                 TernaryFilter::make('is_public')->label('Public'),
                 TernaryFilter::make('featured_at')->label('Featured')->nullable(),
+                TernaryFilter::make('hidden_at')->label('Hidden')->nullable(),
             ])
             ->recordActions([
                 Action::make('feature')
@@ -53,6 +55,20 @@ class CollectionResource extends Resource
                     ->icon(fn (Collection $record) => $record->featured_at ? Heroicon::OutlinedStar : Heroicon::Star)
                     ->visible(fn (Collection $record) => $record->featured_at || ($record->is_public && $record->share_token))
                     ->action(fn (Collection $record) => $record->update(['featured_at' => $record->featured_at ? null : now()])),
+                Action::make('hide')
+                    ->icon(Heroicon::OutlinedEyeSlash)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalDescription('Makes the collection private and turns its share link off. The owner can\'t share it again until it is un-hidden.')
+                    ->visible(fn (Collection $record) => ! $record->hidden_at)
+                    ->action(fn (Collection $record) => $record->hide()),
+                Action::make('unhide')
+                    ->label('Un-hide')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->requiresConfirmation()
+                    ->modalDescription('The owner can share it and make it public again. It stays private until they do.')
+                    ->visible(fn (Collection $record) => (bool) $record->hidden_at)
+                    ->action(fn (Collection $record) => $record->unhide()),
             ]);
     }
 

@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\InfluencerController;
 use App\Http\Controllers\Api\V1\IntelligenceController;
 use App\Http\Controllers\Api\V1\LeaderboardController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\ModerationController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PulseController;
@@ -182,6 +183,15 @@ Route::middleware(['auth:sanctum', CheckAbilities::class.':mobile', 'throttle:mo
         Route::delete('follow', 'unfollow')->name('unfollow');
         Route::get('followers', 'followers')->name('followers');
         Route::get('following', 'following')->name('following');
+    });
+
+    // Reporting and blocking (Google Play's User Generated Content policy)
+    Route::controller(ModerationController::class)->group(function () {
+        Route::get('me/blocks', 'blocked')->name('me.blocks');
+        Route::post('users/{user:username}/report', 'reportUser')->middleware('throttle:mobile-report')->name('users.report');
+        Route::post('collections/{token}/report', 'reportCollection')->middleware('throttle:mobile-report')->name('collections.report');
+        Route::post('users/{user:username}/block', 'block')->middleware('throttle:30,1')->name('users.block');
+        Route::delete('users/{user:username}/block', 'unblock')->middleware('throttle:30,1')->name('users.unblock');
     });
 
     // Analytics and SmartLink
