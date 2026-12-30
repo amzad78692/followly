@@ -133,7 +133,7 @@ The selected tab is gold with the solid icon; the others are grey with the outli
 ### Design (reuse the web)
 - [x] Take the colours, font, radius and spacing from the web Tailwind theme (`resources/css/app.css`) into a design-token list (done in Phase 6: `lib/core/theme/tokens.dart` and `colors.dart` in the app)
 - [ ] Screenshot every v1 web page at phone width (light and dark) as the reference for each app screen
-- [x] App icon and splash screen from the existing Followly logo (`public/favicon.svg`, `apple-touch-icon.png`) (set up in Phase 10 with a stand-in gold F; swap in the real logo before release, see Phase 10)
+- [x] App icon and splash screen from the existing Followly logo (`public/favicon.svg`, `apple-touch-icon.png`) (set up in Phase 10; now the website's live icon and wordmark from followly.link)
 - [ ] Store screenshots style
 
 ---
@@ -402,7 +402,7 @@ Flutter generates `com.followly.followly`; change it to `com.followly.app` on bo
 
 ### Store preparation
 - [x] App Store and Play listing text, keywords, categories, URLs, screenshot list: `docs/store-listing.md`
-- [ ] **You:** take the screenshots with the reviewer account on a production build; replace the stand-in icon (gold F) with the Followly logo (`assets/icon/`, then `tool/make_icons.sh`); make the 1024 × 500 Play feature graphic
+- [ ] **You:** take the screenshots with the reviewer account on a production build; make the 1024 × 500 Play feature graphic
 - [x] App Store privacy labels and Play Data safety answers drafted in `docs/store-listing.md`
 - [ ] **You:** enter them in App Store Connect and Play Console
 - [x] iOS privacy manifest (`ios/Runner/PrivacyInfo.xcprivacy`); the packages ship their own
