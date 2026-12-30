@@ -42,6 +42,10 @@ Watch / phone API (`/api/watch/*`, Sanctum token with the `watch` ability): adds
 
 AI: `OPENAI_API_KEY` turns on post tagging, summaries, briefings and the Compare takeaway. `OPENAI_MONTHLY_BUDGET_USD` caps spend; admins can pause AI in Settings > AI.
 
+## Deploy: report and block (December 2026)
+
+Google Play's User Generated Content policy. `php artisan migrate --force` (`2026_12_30_100000`: `reports`, `blocks`, `users.suspended_at`, `collections.hidden_at`), then `php artisan shield:generate --all --panel=admin` and give the moderating roles the **Report** permissions (view any, update, delete) under Shield → Roles. Reports wait under Moderation → Reports (the badge counts open ones). Suspend and unsuspend users on the Users page; hide and un-hide collections on Collections.
+
 ## Deploy checklist (Phase 3)
 
 1. Back up the database (`php artisan db:backup`).
